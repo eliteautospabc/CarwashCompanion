@@ -15,24 +15,26 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   getUsers(): Promise<User[]>;
-  
+  updateUser(id: number, data: Partial<Omit<User, "id">>): Promise<User>;
+  deleteUser(id: number): Promise<void>;
+
   // Report operations
   createReport(report: InsertReport): Promise<Report>;
   getReports(): Promise<Report[]>;
   getReportById(id: number): Promise<Report | undefined>;
   updateReportStatus(id: number, status: string): Promise<void>;
-  
+
   // Maintenance operations
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
   getTasks(): Promise<MaintenanceTask[]>;
   updateTaskOrder(id: number, order: number): Promise<void>;
-  
+
   // Code operations
   createCode(code: InsertCarwashCode): Promise<CarwashCode>;
   getCodes(status?: string): Promise<CarwashCode[]>;
   useCode(id: number): Promise<void>;
   archiveCode(id: number): Promise<void>;
-  
+
   sessionStore: session.Store;
 }
 
@@ -67,7 +69,11 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId.users++;
-    const user: User = { ...insertUser, id };
+    const user = { 
+      ...insertUser, 
+      id,
+      role: insertUser.role || "staff" 
+    };
     this.users.set(id, user);
     return user;
   }
@@ -76,9 +82,30 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values());
   }
 
+  async updateUser(id: number, data: Partial<Omit<User, "id">>): Promise<User> {
+    const user = this.users.get(id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    const updatedUser = { ...user, ...data };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async deleteUser(id: number): Promise<void> {
+    this.users.delete(id);
+  }
+
   async createReport(report: InsertReport): Promise<Report> {
     const id = this.currentId.reports++;
-    const newReport: Report = { ...report, id };
+    const newReport = { 
+      ...report, 
+      id,
+      dateTime: report.dateTime || new Date(),
+      status: report.status || "pending",
+      temperature: report.temperature || null,
+      images: report.images || []
+    };
     this.reports.set(id, newReport);
     return newReport;
   }
@@ -91,7 +118,7 @@ export class MemStorage implements IStorage {
     return this.reports.get(id);
   }
 
-  async updateReportStatus(id: number, status: string): Promise<void> {
+  async updateReportStatus(id: number, status: "pending" | "completed"): Promise<void> {
     const report = this.reports.get(id);
     if (report) {
       this.reports.set(id, { ...report, status });
@@ -100,7 +127,11 @@ export class MemStorage implements IStorage {
 
   async createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask> {
     const id = this.currentId.tasks++;
-    const newTask: MaintenanceTask = { ...task, id };
+    const newTask = { 
+      ...task, 
+      id,
+      weatherDependency: task.weatherDependency || "anytime"
+    };
     this.tasks.set(id, newTask);
     return newTask;
   }
@@ -118,7 +149,13 @@ export class MemStorage implements IStorage {
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {
     const id = this.currentId.codes++;
-    const newCode: CarwashCode = { ...code, id };
+    const newCode = { 
+      ...code, 
+      id,
+      status: code.status || "active",
+      usedAt: code.usedAt || null,
+      expiresAt: code.expiresAt || null
+    };
     this.codes.set(id, newCode);
     return newCode;
   }

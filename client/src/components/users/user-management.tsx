@@ -13,6 +13,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,12 +32,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { UserPlus, Loader2 } from "lucide-react";
+import { UserPlus, MoreVertical, User2, KeyRound, Trash2 } from "lucide-react";
 
 export default function UserManagement() {
   const { toast } = useToast();
   const { data: users } = useQuery({ queryKey: ["/api/users"] });
-  
+
   const form = useForm({
     resolver: zodResolver(insertUserSchema),
     defaultValues: {
@@ -52,6 +58,47 @@ export default function UserManagement() {
         description: "User has been created",
       });
       form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "User has been updated",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/users/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "User has been deleted",
+      });
     },
     onError: (error) => {
       toast({
@@ -111,9 +158,6 @@ export default function UserManagement() {
                   className="w-full"
                   disabled={createUserMutation.isPending}
                 >
-                  {createUserMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
                   Create User
                 </Button>
               </form>
@@ -123,7 +167,7 @@ export default function UserManagement() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {users?.map((user) => (
+          {users?.map((user: any) => (
             <div key={user.id} className="flex items-center justify-between">
               <div>
                 <p className="font-medium">{user.username}</p>
@@ -131,6 +175,83 @@ export default function UserManagement() {
                   {user.role}
                 </p>
               </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <DropdownMenuItem>
+                        <User2 className="w-4 h-4 mr-2" />
+                        Rename
+                      </DropdownMenuItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Rename User</DialogTitle>
+                      </DialogHeader>
+                      <Input
+                        placeholder="New username"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            const input = e.currentTarget;
+                            updateUserMutation.mutate({
+                              id: user.id,
+                              data: { username: input.value }
+                            });
+                            input.value = "";
+                            (e.currentTarget.closest("dialog") as any)?.close();
+                          }
+                        }}
+                      />
+                    </DialogContent>
+                  </Dialog>
+
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <DropdownMenuItem>
+                        <KeyRound className="w-4 h-4 mr-2" />
+                        Change Password
+                      </DropdownMenuItem>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Change Password</DialogTitle>
+                      </DialogHeader>
+                      <Input
+                        type="password"
+                        placeholder="New password"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            const input = e.currentTarget;
+                            updateUserMutation.mutate({
+                              id: user.id,
+                              data: { password: input.value }
+                            });
+                            input.value = "";
+                            (e.currentTarget.closest("dialog") as any)?.close();
+                          }
+                        }}
+                      />
+                    </DialogContent>
+                  </Dialog>
+
+                  <DropdownMenuItem 
+                    className="text-destructive"
+                    onClick={() => {
+                      if (window.confirm("Are you sure you want to delete this user?")) {
+                        deleteUserMutation.mutate(user.id);
+                      }
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ))}
         </div>

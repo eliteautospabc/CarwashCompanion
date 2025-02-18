@@ -17,6 +17,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(users);
   });
 
+  app.patch("/api/users/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    const userId = parseInt(req.params.id);
+    const updateSchema = z.object({
+      username: z.string().optional(),
+      password: z.string().optional(),
+      role: z.enum(["staff", "owner"]).optional(),
+    });
+
+    const data = updateSchema.parse(req.body);
+    const user = await storage.updateUser(userId, data);
+    res.json(user);
+  });
+
+  app.delete("/api/users/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    const userId = parseInt(req.params.id);
+    // Prevent deleting yourself
+    if (userId === req.user.id) {
+      return res.status(400).send("Cannot delete your own account");
+    }
+
+    await storage.deleteUser(userId);
+    res.sendStatus(200);
+  });
+
   // Reports
   app.post("/api/reports", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

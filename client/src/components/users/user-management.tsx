@@ -33,15 +33,30 @@ import {
 import { Input } from "@/components/ui/input";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { UserPlus, MoreVertical, User2, KeyRound, Trash2 } from "lucide-react";
+import { useState } from "react";
 
 export default function UserManagement() {
   const { toast } = useToast();
   const { data: users } = useQuery({ queryKey: ["/api/users"] });
+  const [editingUser, setEditingUser] = useState<{ id: number; username: string } | null>(null);
+  const [changingPassword, setChangingPassword] = useState<number | null>(null);
 
   const form = useForm({
     resolver: zodResolver(insertUserSchema),
     defaultValues: {
       username: "",
+      password: "",
+    },
+  });
+
+  const renameForm = useForm({
+    defaultValues: {
+      username: "",
+    },
+  });
+
+  const passwordForm = useForm({
+    defaultValues: {
       password: "",
     },
   });
@@ -79,6 +94,10 @@ export default function UserManagement() {
         title: "Success",
         description: "User has been updated",
       });
+      setEditingUser(null);
+      setChangingPassword(null);
+      renameForm.reset();
+      passwordForm.reset();
     },
     onError: (error) => {
       toast({
@@ -182,9 +201,12 @@ export default function UserManagement() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <Dialog>
+                  <Dialog open={editingUser?.id === user.id} onOpenChange={(open) => !open && setEditingUser(null)}>
                     <DialogTrigger asChild>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onSelect={(e) => {
+                        e.preventDefault();
+                        setEditingUser(user);
+                      }}>
                         <User2 className="w-4 h-4 mr-2" />
                         Rename
                       </DropdownMenuItem>
@@ -193,26 +215,33 @@ export default function UserManagement() {
                       <DialogHeader>
                         <DialogTitle>Rename User</DialogTitle>
                       </DialogHeader>
-                      <Input
-                        placeholder="New username"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            const input = e.currentTarget;
-                            updateUserMutation.mutate({
-                              id: user.id,
-                              data: { username: input.value }
-                            });
-                            input.value = "";
-                            (e.currentTarget.closest("dialog") as any)?.close();
-                          }
-                        }}
-                      />
+                      <form 
+                        onSubmit={renameForm.handleSubmit((data) => {
+                          updateUserMutation.mutate({
+                            id: user.id,
+                            data: { username: data.username }
+                          });
+                        })}
+                        className="space-y-4"
+                      >
+                        <Input
+                          {...renameForm.register("username")}
+                          placeholder="New username"
+                          defaultValue={user.username}
+                        />
+                        <Button type="submit" className="w-full">
+                          Save Changes
+                        </Button>
+                      </form>
                     </DialogContent>
                   </Dialog>
 
-                  <Dialog>
+                  <Dialog open={changingPassword === user.id} onOpenChange={(open) => !open && setChangingPassword(null)}>
                     <DialogTrigger asChild>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onSelect={(e) => {
+                        e.preventDefault();
+                        setChangingPassword(user.id);
+                      }}>
                         <KeyRound className="w-4 h-4 mr-2" />
                         Change Password
                       </DropdownMenuItem>
@@ -221,21 +250,24 @@ export default function UserManagement() {
                       <DialogHeader>
                         <DialogTitle>Change Password</DialogTitle>
                       </DialogHeader>
-                      <Input
-                        type="password"
-                        placeholder="New password"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            const input = e.currentTarget;
-                            updateUserMutation.mutate({
-                              id: user.id,
-                              data: { password: input.value }
-                            });
-                            input.value = "";
-                            (e.currentTarget.closest("dialog") as any)?.close();
-                          }
-                        }}
-                      />
+                      <form 
+                        onSubmit={passwordForm.handleSubmit((data) => {
+                          updateUserMutation.mutate({
+                            id: user.id,
+                            data: { password: data.password }
+                          });
+                        })}
+                        className="space-y-4"
+                      >
+                        <Input
+                          {...passwordForm.register("password")}
+                          type="password"
+                          placeholder="New password"
+                        />
+                        <Button type="submit" className="w-full">
+                          Change Password
+                        </Button>
+                      </form>
                     </DialogContent>
                   </Dialog>
 

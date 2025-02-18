@@ -9,23 +9,36 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
   const [, setLocation] = useLocation();
+  const { data: users } = useQuery({ queryKey: ["/api/users"] });
 
   const loginForm = useForm({
     resolver: zodResolver(insertUserSchema),
+    defaultValues: {
+      username: "",
+      password: ""
+    }
   });
 
   const registerForm = useForm({
     resolver: zodResolver(insertUserSchema),
+    defaultValues: {
+      username: "",
+      password: ""
+    }
   });
 
   if (user) {
     setLocation("/");
     return null;
   }
+
+  // Only show register tab if there are no users (first user) or current user is owner
+  const showRegister = !users?.length || (user?.role === "owner");
 
   return (
     <div className="min-h-screen flex">
@@ -39,11 +52,13 @@ export default function AuthPage() {
             <Tabs defaultValue="login">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="register">Register</TabsTrigger>
+                {showRegister && (
+                  <TabsTrigger value="register">Register</TabsTrigger>
+                )}
               </TabsList>
 
               <TabsContent value="login">
-                <form onSubmit={loginForm.handleSubmit(data => loginMutation.mutate(data))}>
+                <form onSubmit={loginForm.handleSubmit((data) => loginMutation.mutate(data))}>
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="login-username">Username</Label>
@@ -74,37 +89,39 @@ export default function AuthPage() {
                 </form>
               </TabsContent>
 
-              <TabsContent value="register">
-                <form onSubmit={registerForm.handleSubmit(data => registerMutation.mutate(data))}>
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="register-username">Username</Label>
-                      <Input
-                        id="register-username"
-                        {...registerForm.register("username")}
-                      />
+              {showRegister && (
+                <TabsContent value="register">
+                  <form onSubmit={registerForm.handleSubmit((data) => registerMutation.mutate(data))}>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="register-username">Username</Label>
+                        <Input
+                          id="register-username"
+                          {...registerForm.register("username")}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="register-password">Password</Label>
+                        <Input
+                          id="register-password"
+                          type="password"
+                          {...registerForm.register("password")}
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={registerMutation.isPending}
+                      >
+                        {registerMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Register
+                      </Button>
                     </div>
-                    <div>
-                      <Label htmlFor="register-password">Password</Label>
-                      <Input
-                        id="register-password"
-                        type="password"
-                        {...registerForm.register("password")}
-                      />
-                    </div>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={registerMutation.isPending}
-                    >
-                      {registerMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Register
-                    </Button>
-                  </div>
-                </form>
-              </TabsContent>
+                  </form>
+                </TabsContent>
+              )}
             </Tabs>
           </CardContent>
         </Card>

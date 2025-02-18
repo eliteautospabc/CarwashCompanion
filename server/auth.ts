@@ -59,13 +59,22 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/register", async (req, res, next) => {
+    // Only allow registration if user is not logged in (first user) or is an owner
+    if (req.isAuthenticated() && req.user.role !== "owner") {
+      return res.status(403).send("Only owners can create new users");
+    }
+
     const existingUser = await storage.getUserByUsername(req.body.username);
     if (existingUser) {
       return res.status(400).send("Username already exists");
     }
 
+    // Set role as owner if it's the first user, otherwise staff
+    const isFirstUser = (await storage.getUsers()).length === 0;
+
     const user = await storage.createUser({
       ...req.body,
+      role: isFirstUser ? "owner" : "staff",
       password: await hashPassword(req.body.password),
     });
 

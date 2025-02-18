@@ -1,0 +1,97 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth } from "./auth";
+import { z } from "zod";
+import { insertReportSchema, insertTaskSchema, insertCodeSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  setupAuth(app);
+
+  // Reports
+  app.post("/api/reports", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const report = await storage.createReport({
+      ...req.body,
+      userId: req.user.id,
+    });
+    res.status(201).json(report);
+  });
+
+  app.get("/api/reports", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const reports = await storage.getReports();
+    res.json(reports);
+  });
+
+  app.patch("/api/reports/:id/status", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    
+    const status = z.string().parse(req.body.status);
+    await storage.updateReportStatus(parseInt(req.params.id), status);
+    res.sendStatus(200);
+  });
+
+  // Maintenance Tasks
+  app.post("/api/tasks", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    
+    const task = await storage.createTask(req.body);
+    res.status(201).json(task);
+  });
+
+  app.get("/api/tasks", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const tasks = await storage.getTasks();
+    res.json(tasks);
+  });
+
+  app.patch("/api/tasks/:id/order", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    
+    const order = z.number().parse(req.body.order);
+    await storage.updateTaskOrder(parseInt(req.params.id), order);
+    res.sendStatus(200);
+  });
+
+  // Carwash Codes
+  app.post("/api/codes", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    
+    const code = await storage.createCode(req.body);
+    res.status(201).json(code);
+  });
+
+  app.get("/api/codes", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const status = req.query.status as string | undefined;
+    const codes = await storage.getCodes(status);
+    res.json(codes);
+  });
+
+  app.post("/api/codes/:id/use", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.useCode(parseInt(req.params.id));
+    res.sendStatus(200);
+  });
+
+  app.post("/api/codes/:id/archive", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    await storage.archiveCode(parseInt(req.params.id));
+    res.sendStatus(200);
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

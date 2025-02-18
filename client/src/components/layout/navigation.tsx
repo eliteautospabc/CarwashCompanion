@@ -1,0 +1,66 @@
+import { useAuth } from "@/hooks/use-auth";
+import { Link } from "wouter";
+import { cn } from "@/lib/utils";
+import { 
+  Car, AlertTriangle, Wind, Wrench, 
+  CheckSquare, Settings, FileText
+} from "lucide-react";
+
+const staffLinks = [
+  { 
+    href: "/reports/rewash", 
+    icon: Car, 
+    label: "Re-Wash" 
+  },
+  { 
+    href: "/reports/problems", 
+    icon: AlertTriangle, 
+    label: "Problems" 
+  },
+  { 
+    href: "/reports/self-serve", 
+    icon: Wind, 
+    label: "Self-Serve/Vacuum" 
+  },
+  { 
+    href: "/reports/repairs", 
+    icon: Wrench, 
+    label: "Repairs" 
+  },
+  { 
+    href: "/maintenance", 
+    icon: CheckSquare, 
+    label: "Maintenance" 
+  },
+];
+
+const ownerLinks = [
+  { 
+    href: "/reports", 
+    icon: FileText, 
+    label: "Reports" 
+  },
+  { 
+    href: "/settings", 
+    icon: Settings, 
+    label: "Settings" 
+  },
+];
+
+export default function Navigation() {
+  const { user } = useAuth();
+  const links = user?.role === "owner" ? ownerLinks : staffLinks;
+
+  return (
+    <nav className="flex space-x-4 overflow-x-auto pb-2">
+      {links.map(({ href, icon: Icon, label }) => (
+        <Link key={href} href={href}>
+          <a className="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-accent transition-colors">
+            <Icon className="h-5 w-5" />
+            <span>{label}</span>
+          </a>
+        </Link>
+      ))}
+    </nav>
+  );
+}

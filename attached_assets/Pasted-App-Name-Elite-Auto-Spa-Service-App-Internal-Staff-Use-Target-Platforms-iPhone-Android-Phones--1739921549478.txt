@@ -1,0 +1,253 @@
+App Name: Elite Auto Spa Service App (Internal Staff Use)
+Target Platforms: iPhone, Android Phones, iPads, Android Tablets, and PCs (Web-based Owner Dashboard)
+Purpose: For internal staff ("Users") to report issues, complete maintenance tasks on iPads/Android Tablets. Owners ("Owner") will use iPhones, Android Phones, or PCs to monitor reports, manage carwash codes, and configure settings.
+Home Screen:
+•	Business Information Display: 
+o	Elite Auto Spa Name: The full business name should be prominently displayed at the top of the screen in a clear, legible font.
+o	Elite Auto Spa Name
+o	9215 120 Street, Delta Address
+o	604-585-9445 Phone Number
+•	Main Heading Icons: Picture icons for each main heading for easy navigation.
+•	Current Weather Information: 
+o	Display current temperature and 5-day weather forecast for 9215 120 Street, Delta, BC, Canada.
+o	(Note: Weather information is for staff operational awareness and Owner reference in reports).
+o	Current temperature (°C) should be prominently displayed (top or bottom of screen).
+User Security:
+•	Two User Roles: 
+o	User (Staff): Access via iPad/Android Tablets for reporting issues and completing maintenance tasks. Limited access – cannot add users, access Owner Account settings, or manage Owner Code Database. Users have Owner-created login information.
+o	Owner (Management): Full access via iPhone, Android Phones, or PCs to all app features, including user management, Owner Account settings, and Owner Code Database, as well as viewing staff reports and maintenance progress.
+•	Password Protection: Owner Account and User creation sections are password protected.
+Main Heading Icons: 
+•	Visually distinct and easily recognizable icons should represent each main section: Automatic Carwash Re-Wash, Automatic Carwash Problems, Self-Serve/Vacuum/Electric Charger Issues, Repairs, and Daily General Maintenance.
+•	Each icon should have a clear text label (e.g., "Re-Wash," "Problems").
+•	Icons should be large enough for easy tapping on mobile.
+•	Tapping an icon navigates to the corresponding section.
+Navigation:
+•	Home Button: A consistent "Home" button should be available on all screens to return to the main homepage across all platforms. 
+Bottom Navigation (Mobile): 
+•	Staff: Reports, Maintenance, Profile (view own reports, profile updates).
+•	Owner: Reports, Maintenance, Codes, Users, Settings.
+•	Sidebar Navigation (Web): For Owner Dashboard.
+Main Headings and Reporting Sections (Tablet/Phone/PC Compatible UI):
+(Consistent Structure for Report Sections: Date/Time of Problem, Reported By, specific issue details, Picture of Issue, Report Sent Confirmation. UI should be optimized for tablet use by staff and phone/PC use by owners)
+1. Main Heading: Automatic Carwash Re-Wash
+•	Report Fields: 
+1.	Date of Problem: 
+	Auto-select current date (user can change).
+2.	Time of Problem: 
+	Auto-select current time (user can change).
+3.	Reported By: 
+	Auto-select logged-in User's name (Non-editable, auto-populated).
+4.	Which Automatic Carwash? 
+	Dropdown selection: "TouchLess", "Feather-Touch" (Mandatory).
+5.	Select the Problem: 
+	Dropdown selection from predetermined options (Mandatory): 
+	'Car did not come clean'
+	'Malfunction in carwash'
+	'Previous carwash issue'
+	'Family / Friend Free Carwash'
+	'Other' (Note: Owner to periodically review and update problem options.)
+6.	Describe the Problem: 
+	Text field with italic placeholder: "Indicate where carwash missed washing or what went wrong".
+7.	Carwash Purchased: 
+	Dropdown selection: "Ultimate Carwash", "Deluxe Carwash", "Basic Carwash".
+8.	Date of Carwash Purchase: 
+	Auto-select current date (user can change).
+	Checkbox: "Receipt Validated?" (Options: "Yes", "No", "Not Applicable").
+9.	Customer Contact Information: (Separate Fields with Validation) 
+	Customer Phone Number: Open text field for phone number (Optional) - (Implement phone number format validation.)
+	Customer Email Address: Open text field for email address (Optional) - (Implement email format validation.)
+10.	Carwash Code Needed? 
+	Yes/No radio button selection (Mandatory).
+11.	If "Carwash Code Needed?" is "Yes": 
+	Dropdown selection of code type: "Ultimate Carwash Code", "Deluxe Carwash Code", "Basic Carwash Code".
+	User can scroll through available active codes of the selected type from the Owner Code Database (excluding used codes).
+	Upon report submission: 
+	Selected code is moved from "Active Codes" to "Used Codes" in the Owner Code Database under the corresponding code type.
+	Date and time stamp is added next to the "Used Code" in the Owner Code Database (submission date and time stamp).
+	Used codes can not be reused
+12.	Picture of Issue: 
+	Image upload field. Note: "Provide pictures of issue".
+	Able to post pictures from user device up to 5 pictures (preview before submission).
+13.	Report Sent Confirmation: 
+	Message: "Report has been submitted".
+2. Main Heading: Automatic Carwash Problems
+•	Report Fields: (Similar structure to Re-Wash, with specific field changes and validation) 
+1.	Date of Problem: (Auto-date, editable)
+2.	Time of Problem: (Auto-time, editable)
+3.	Reported By: (Auto-populated, non-editable)
+4.	Which Automatic Carwash? ("TouchLess", "Feather-Touch", Mandatory)
+5.	Describe the Problem: 
+	Open text field (Mandatory).
+6.	Carwash Shutdown? 
+	Yes/No radio button (Mandatory).
+7.	Did the customer get the FULL carwash? 
+	Yes/No radio button (Mandatory).
+8.	If "Did the customer get the FULL carwash?" is "No": (Conditional Fields with Validation) 
+	Customer Name: (Mandatory)
+	Customer Phone Number: Open text field for phone number (Optional) - (Implement phone number format validation.)
+	Customer Email Address: Open text field for email address (Optional) - (Implement email format validation.)
+	Carwash Code Needed? (Yes/No, Mandatory) 
+	If "Carwash Code Needed?" is "Yes": 
+	Dropdown for code type ("Ultimate", "Deluxe", "Basic") - Code selection and database update logic as in Re-Wash section.
+9.	Picture of Issue: (Image upload, Note: "Provide pictures of issue")
+	Able to post pictures from user device up to 5 pictures	
+10.	Report Sent Confirmation: "Report has been submitted".
+3. Main Heading: Self-Serve / Vacuum / Electric Charger Issues
+•	Report Fields: (With Stall Number Configurability and Validation) 
+1.	Date of Problem: (Auto-date, editable)
+2.	Time of Problem: (Auto-time, editable)
+3.	Reported By: (Auto-populated, non-editable)
+4.	Self-Serve Wash or Vacuum or Electric Charger? 
+	Dropdown selection: "Self-Serve", "Vacuum", "Electric Charger" (Mandatory).
+5.	Stall Number: 
+	Conditional Radio Buttons (Mandatory): 
+	If "Self-Serve Wash" selected: Radio buttons for stalls 1-5.
+	If "Vacuum" selected: Radio buttons for stalls 1-5.
+	If "Electric Charger" selected: Radio buttons for stalls 1-2. (Note: Stall number ranges are configurable by Owner.)
+6.	Describe the Problem: 
+	Open text field (Mandatory).
+7.	Stall Shutdown? 
+	Yes/No radio button (Mandatory).
+8.	Did Customer Lose any Money due to this? 
+	Yes/No radio button (Mandatory).
+9.	If "Self-Serve Wash or Vacuum or Electric Charger?" is "Vacuum": (Continue to next step 11) 
+	No additional fields.
+10.	If "Self-Serve Wash or Vacuum or Electric Charger?" is "Self-Serve": (Conditional Fields) 
+	Carwash Code Needed? (Yes/No radio button) 
+	(Note in italic: “If Cash money is given – NO carwash code to be provided”)
+	If "Carwash Code Needed?" is "Yes": 
+	Dropdown for code type ("Ultimate", "Deluxe", "Basic") - Code selection and database update logic as in Re-Wash section.
+11.	If "Did Customer Lose any Money due to this?" and (if applicable) "Carwash Code Needed?" are "Yes": (Conditional Fields with Validation) 
+	Customer Name: (Mandatory)
+	Customer Contact Information: (Separate Fields with Validation) 
+	Customer Phone Number: Open text field for phone number (Optional) - (Implement phone number format validation.)
+	Customer Email Address: Open text field for email address (Optional) - (Implement email format validation.)
+	Amount of Money provided to Customer?: 
+	Number input field for dollar value (Mandatory).
+12.	Picture of Issue: (Image upload, Note: "Provide pictures of dirty car or issue")
+	Able to post pictures from user device up to 5 pictures. (preview before submission).
+13.	Report Sent Confirmation: "Report has been submitted".
+4. Main Heading: Repairs
+•	Report Fields: 
+1.	Date of Problem: (Auto-date, editable)
+2.	Time of Problem: (Auto-time, editable)
+3.	Reported By: (Auto-populated, non-editable)
+4.	Item to be repaired: 
+	Multiple selection options: 
+	'Touchless'
+	'Feather-Touch'
+	'Self Serve Bays' 
+	If 'Self Serve Bays' is selected: 
+	Stall Number: (Mandatory) - Radio buttons for stalls 1-5.
+	'Vacuum' 
+	If 'Vacuum' is selected: 
+	Stall Number: (Mandatory) - Radio buttons for stalls 1-5.
+	'Equipment Room'
+	'Vending Machine'
+	'Change Machine'
+	'ATM'
+	'Electric Charger' 
+	If 'Electric Charger' is selected: 
+	Stall Number: (Mandatory) - Radio buttons for stalls 1-2.
+	'Other'
+5.	Describe the Problem: 
+	Open text field (Mandatory).
+6.	Picture of Issue: (Image upload, Note: "Provide pictures of issue")
+	Able to post pictures from user device up to 5 pictures. (preview before submission).
+7.	Report Sent Confirmation: "Report has been submitted".
+5. Main Heading: General Maintenance
+•	Checklist Format: Display a list of maintenance tasks for Daily Tasks, Weekly Tasks and Monthly Tasks.
+•	Task Completion Tracking: 
+o	Users can tick off each task as completed.
+o	Date and time stamp recorded next to each completed task.
+o	Users can "un-complete" tasks (date and time stamp removed).
+o	Each task completion gets its own date and time stamp.
+o	Task Prioritization: Owner can prioritize tasks.
+o	Visual Progress: Progress bar.
+o	Collapsible Sections: Daily, Weekly, Monthly.
+o	Live View: Real-time maintenance status.
+•	Reporting: 
+o	Individual task completions do not send separate reports.
+o	One summary report is automatically generated and sent at the end of each day (e.g., Report time configurable by the Owner - default 8:00 PM local time).
+•	Tasks Database: Owner to add tasks in Owner’s Database that will be saved as main template and Owner will have ability to add additional tasks to template.
+o	Each task to have an information window to understand how the task is complete. Owner to input this information in the Owner’s Database.
+o	Owner can assign task to be Weather Dependency: selection: "Rainy", "Not Rainy", "Anytime".
+•	Owner Live View: Owner can view the real-time status of the maintenance checklist (task completion status) via Phone/PC.
+•	Subheadings and Tasks: 
+o	Daily Tasks
+	Morning: (Tasks List - as previously detailed) - Tasks can be marked as "Recurring Daily" by Owner. Recurring Daily tasks reset completion status automatically every day at midnight.
+	Uncompleted tasks will be Bold font and a note in italic “Complete as soon as possible”
+	Owner can assign task to be Weather Dependency: selection: "Rainy", "Not Rainy", "Anytime".
+	Evening: (Tasks List - as previously detailed) - Tasks can be marked as "Recurring Daily" by Owner. Recurring Daily tasks reset completion status automatically every day at midnight.
+	Uncompleted tasks will be Bold font and a note in italic “Complete as soon as possible”
+	Owner can assign task to be Weather Dependency: selection: "Rainy", "Not Rainy", "Anytime".
+o	Weekly: (Tasks List - as previously detailed)
+o	Monthly: Owner-Configurable Monthly Tasks: 
+	Owner can add new monthly maintenance tasks with: 
+	Task Description (text field).
+	Recurrence Setting: Select "Day of Week in Month" (e.g., "Every [1st, 2nd, 3rd, 4th, Last] [Monday, Tuesday, ... , Sunday]").
+	Weather Dependency: Dropdown selection: "Rainy", "Not Rainy", "Anytime".
+	Monthly tasks will automatically appear on the checklist based on the recurrence and weather settings defined by the Owner.
+6. Main Heading: Owner Account (Reports & Management)
+•	Functionality (PC/Phone Optimized Dashboard): 
+o	Create and manage User accounts (password protected).
+o	Owner is only allowed to create and manage all existing and new accounts.
+o	Full access to all report categories and data.
+o	View Daily/Historical Reports: 
+	Categorized reports: "Re-Wash", "Automatic Maintenance", "Self-Serve Maintenance", "Repairs", "General Maintenance".
+	View reports live as they are submitted by Users.
+	Report storage for configurable duration (default 90 days - Owner setting to adjust report retention period or archive reports.).
+	Search and filter reports by heading and date.
+	Download and print reports in PDF, Excel, and CSV formats.
+	Clickable "Completed" and "Follow-up" checkboxes for report status management.
+	"Unread" status indicator for new reports.
+	Temperature at the time of report submission included in each report.
+o	Dashboard Widgets: Key metrics (reports today, average resolution time, common problems, maintenance status).
+	
+7. Main Heading: Owner Code Database 
+•	Code Management System (PC/Phone Optimized Management): 
+o	Database with headings for: "Ultimate Carwash Code", "Deluxe Carwash Code", "Basic Carwash Code".
+o	Each heading has sub-sections: "Active Codes" and "Used Codes".
+o	Code Management: Organized by code type (Ultimate, Deluxe, Basic). Sub-sections (Active, Used, Archived).
+o	Flexible capacity to hold a large number of codes under each heading (Database structure to support scalability).
+o	Owner to manually input codes into "Active Codes" with expiry dates (PC/Phone Optimized input interface for bulk entry).
+o	Bulk code input allowed (for codes with the same expiry).
+•	Code Usage Workflow (Integrated with Reporting): 
+o	When "Carwash Code Needed?" is "Yes" in any report section: 
+	Users can select and scroll through active codes of the relevant type (Ultimate, Deluxe, Basic) from the "Active Codes" section (Tablet Optimized Selection UI).
+	Upon report submission, the selected code is automatically: 
+	Moved to the "Used Codes" section under the correct code type.
+	Date and Time stamped with the date and time of report submission.
+o	"Used Codes" should be automatically archived to an "Archived Codes" section for historical tracking before eventual deletion (Manual deletion of archived codes by Owner optional via PC/Phone Dashboard).
+o	When expiry is within 5 days from todays date, a notification will be sent to the owner that codes will expire soon.
+Key Implementation Considerations:
+•	Platform-Specific UI/UX: Design UI/UX optimized for tablets (staff "User" app) and phones/PCs (Owner Dashboard), considering screen sizes and primary use cases for each platform.
+•	Weather API Integration: Integrate with a weather API (e.g., OpenWeatherMap) for home screen weather data.
+•	Development Approach: Choose appropriate development approach (Native, Cross-Platform, Web App for Owner Dashboard).
+•	Backend Technology: Select robust backend framework and database for data storage, API, and scalability.
+•	Configurable Settings (Owner Dashboard): Implement Owner-configurable settings for: 
+o	Daily Maintenance Report Time
+o	Report Data Retention/Archiving Period
+o	Self-Serve Stall Number Ranges
+o	Monthly Maintenance Tasks (adding, editing, recurrence, weather dependency)
+o	"Select the Problem" options in reports
+•	Data Validation: Implement robust data validation, especially for mandatory fields and customer contact information formats.
+•	Error Handling: Comprehensive error handling throughout the app, with specific focus on form validation, API errors, and database interactions.
+•	Testing: Rigorous testing across all platforms and user roles, including dedicated user testing with carwash staff.
+•	Code Database Scalability & Archiving: Design code database for scalability and implement automatic code archiving.
+•	Weather-Dependent Monthly Tasks: Implement logic for displaying/hiding monthly tasks based on weather conditions retrieved from the weather API (Rainy/Not Rainy/Anytime).
+•	User Activity Logging: Log user activity (report submissions, code usage, maintenance tasks).
+•	Granular User Roles/Permissions (Consideration): Potentially more roles (e.g., Supervisor).
+•	Help/Support: In-app help/support section with FAQs and contact information.
+•	Branding: Consistent with Elite Auto Spa brand guidelines.
+Development Efficiency and Maintainability 
+•	Modular Codebase: Modular design using appropriate design patterns and architectural principles.
+•	Well-Defined API: Standard API specification (OpenAPI/Swagger).
+•	Automated Testing: Testing framework (JUnit, Mocha). Integrated into workflow.
+•	Code Reviews: Code review tool (GitHub Pull Requests, GitLab Merge Requests).
+•	Frameworks/Libraries: Careful evaluation and selection.
+•	Database Optimization: Database profiling tools, indexing strategies.
+•	Scalability Planning: Cloud-based services, scalable database solutions.
+•	Security Best Practices: Consult security guidelines (OWASP).
+•	Documentation: Documentation generator tool (JSDoc, Sphinx).

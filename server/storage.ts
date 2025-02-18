@@ -1,13 +1,17 @@
-import { users, reports, maintenanceTasks, carwashCodes } from "@shared/schema";
-import type { 
-  User, InsertUser, Report, InsertReport,
-  MaintenanceTask, InsertMaintenanceTask,
-  CarwashCode, InsertCarwashCode 
+import { 
+  users, reports, maintenanceTasks, carwashCodes,
+  type User, type InsertUser, 
+  type Report, type InsertReport,
+  type MaintenanceTask, type InsertMaintenanceTask,
+  type CarwashCode, type InsertCarwashCode
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
   // User operations
@@ -22,7 +26,7 @@ export interface IStorage {
   createReport(report: InsertReport): Promise<Report>;
   getReports(): Promise<Report[]>;
   getReportById(id: number): Promise<Report | undefined>;
-  updateReportStatus(id: number, status: string): Promise<void>;
+  updateReportStatus(id: number, status: "pending" | "completed"): Promise<void>;
 
   // Maintenance operations
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
@@ -38,150 +42,135 @@ export interface IStorage {
   sessionStore: session.Store;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private reports: Map<number, Report>;
-  private tasks: Map<number, MaintenanceTask>;
-  private codes: Map<number, CarwashCode>;
-  private currentId: { [key: string]: number };
+export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    this.users = new Map();
-    this.reports = new Map();
-    this.tasks = new Map();
-    this.codes = new Map();
-    this.currentId = { users: 1, reports: 1, tasks: 1, codes: 1 };
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
+    this.sessionStore = new PostgresSessionStore({ 
+      pool,
+      createTableIfMissing: true
     });
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId.users++;
-    const user = { 
-      ...insertUser, 
-      id,
-      role: insertUser.role || "staff" 
-    };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async getUsers(): Promise<User[]> {
-    return Array.from(this.users.values());
+    return await db.select().from(users);
   }
 
   async updateUser(id: number, data: Partial<Omit<User, "id">>): Promise<User> {
-    const user = this.users.get(id);
-    if (!user) {
-      throw new Error("User not found");
-    }
-    const updatedUser = { ...user, ...data };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+    const [user] = await db
+      .update(users)
+      .set(data)
+      .where(eq(users.id, id))
+      .returning();
+    return user;
   }
 
   async deleteUser(id: number): Promise<void> {
-    this.users.delete(id);
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async createReport(report: InsertReport): Promise<Report> {
-    const id = this.currentId.reports++;
-    const newReport = { 
-      ...report, 
-      id,
-      dateTime: report.dateTime || new Date(),
-      status: report.status || "pending",
-      temperature: report.temperature || null,
-      images: report.images || []
-    };
-    this.reports.set(id, newReport);
+    const [newReport] = await db
+      .insert(reports)
+      .values({
+        ...report,
+        dateTime: report.dateTime || new Date(),
+        status: report.status || "pending",
+        temperature: report.temperature || null,
+        images: report.images || []
+      })
+      .returning();
     return newReport;
   }
 
   async getReports(): Promise<Report[]> {
-    return Array.from(this.reports.values());
+    return await db.select().from(reports);
   }
 
   async getReportById(id: number): Promise<Report | undefined> {
-    return this.reports.get(id);
+    const [report] = await db.select().from(reports).where(eq(reports.id, id));
+    return report;
   }
 
   async updateReportStatus(id: number, status: "pending" | "completed"): Promise<void> {
-    const report = this.reports.get(id);
-    if (report) {
-      this.reports.set(id, { ...report, status });
-    }
+    await db.update(reports)
+      .set({ status })
+      .where(eq(reports.id, id));
   }
 
   async createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask> {
-    const id = this.currentId.tasks++;
-    const newTask = { 
-      ...task, 
-      id,
-      weatherDependency: task.weatherDependency || "anytime"
-    };
-    this.tasks.set(id, newTask);
+    const [newTask] = await db
+      .insert(maintenanceTasks)
+      .values({
+        ...task,
+        weatherDependency: task.weatherDependency || "anytime"
+      })
+      .returning();
     return newTask;
   }
 
   async getTasks(): Promise<MaintenanceTask[]> {
-    return Array.from(this.tasks.values());
+    return await db.select().from(maintenanceTasks);
   }
 
   async updateTaskOrder(id: number, order: number): Promise<void> {
-    const task = this.tasks.get(id);
-    if (task) {
-      this.tasks.set(id, { ...task, order });
-    }
+    await db.update(maintenanceTasks)
+      .set({ order })
+      .where(eq(maintenanceTasks.id, id));
   }
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {
-    const id = this.currentId.codes++;
-    const newCode = { 
-      ...code, 
-      id,
-      status: code.status || "active",
-      usedAt: code.usedAt || null,
-      expiresAt: code.expiresAt || null
-    };
-    this.codes.set(id, newCode);
+    const [newCode] = await db
+      .insert(carwashCodes)
+      .values({
+        ...code,
+        status: code.status || "active",
+        usedAt: code.usedAt || null,
+        expiresAt: code.expiresAt || null
+      })
+      .returning();
     return newCode;
   }
 
   async getCodes(status?: string): Promise<CarwashCode[]> {
-    const codes = Array.from(this.codes.values());
-    return status ? codes.filter(code => code.status === status) : codes;
+    if (status) {
+      return await db.select().from(carwashCodes).where(eq(carwashCodes.status, status));
+    }
+    return await db.select().from(carwashCodes);
   }
 
   async useCode(id: number): Promise<void> {
-    const code = this.codes.get(id);
-    if (code) {
-      this.codes.set(id, { 
-        ...code, 
+    await db.update(carwashCodes)
+      .set({ 
         status: "used",
         usedAt: new Date()
-      });
-    }
+      })
+      .where(eq(carwashCodes.id, id));
   }
 
   async archiveCode(id: number): Promise<void> {
-    const code = this.codes.get(id);
-    if (code) {
-      this.codes.set(id, { ...code, status: "archived" });
-    }
+    await db.update(carwashCodes)
+      .set({ status: "archived" })
+      .where(eq(carwashCodes.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

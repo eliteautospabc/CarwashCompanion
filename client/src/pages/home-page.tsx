@@ -15,6 +15,7 @@ import ProblemsForm from "@/components/reports/problems-form";
 import SelfServeForm from "@/components/reports/self-serve-form";
 import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
+import UserManagement from "@/components/users/user-management";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -75,48 +76,52 @@ function OwnerDashboard() {
   });
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Reports</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {reports?.slice(0, 5).map((report) => (
-              <div key={report.id} className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{report.type}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(report.dateTime).toLocaleString()}
+    <div className="grid grid-cols-1 gap-6">
+      <UserManagement />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Reports</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {reports?.slice(0, 5).map((report) => (
+                <div key={report.id} className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{report.type}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(report.dateTime).toLocaleString()}
+                    </p>
+                  </div>
+                  <Badge>{report.status}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Active Codes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {codes?.filter(c => c.status === 'active').slice(0, 5).map((code) => (
+                <div key={code.id} className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{code.code}</p>
+                    <p className="text-sm text-muted-foreground">{code.type}</p>
+                  </div>
+                  <p className="text-sm">
+                    Expires: {new Date(code.expiresAt!).toLocaleDateString()}
                   </p>
                 </div>
-                <Badge>{report.status}</Badge>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Active Codes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {codes?.filter(c => c.status === 'active').slice(0, 5).map((code) => (
-              <div key={code.id} className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{code.code}</p>
-                  <p className="text-sm text-muted-foreground">{code.type}</p>
-                </div>
-                <p className="text-sm">
-                  Expires: {new Date(code.expiresAt!).toLocaleDateString()}
-                </p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

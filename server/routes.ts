@@ -8,10 +8,19 @@ import { insertReportSchema, insertTaskSchema, insertCodeSchema } from "@shared/
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
+  // Users
+  app.get("/api/users", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    const users = await storage.getUsers();
+    res.json(users);
+  });
+
   // Reports
   app.post("/api/reports", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const report = await storage.createReport({
       ...req.body,
       userId: req.user.id,
@@ -29,7 +38,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
     }
-    
+
     const status = z.string().parse(req.body.status);
     await storage.updateReportStatus(parseInt(req.params.id), status);
     res.sendStatus(200);

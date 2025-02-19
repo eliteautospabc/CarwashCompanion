@@ -9,6 +9,7 @@ import { AppLayout } from "@/components/layout/app-layout";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
 import UserManagement from "@/components/users/user-management";
 import CodeManagement from "@/components/codes/code-management";
+import RewashForm from "@/components/reports/rewash-form";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
@@ -32,6 +33,14 @@ function Router() {
         )} 
       />
       <ProtectedRoute 
+        path="/reports/rewash" 
+        component={() => (
+          <AppLayout>
+            <RewashForm />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
         path="/users" 
         component={() => (
           <AppLayout>
@@ -44,17 +53,6 @@ function Router() {
         component={() => (
           <AppLayout>
             <CodeManagement />
-          </AppLayout>
-        )} 
-      />
-      <ProtectedRoute 
-        path="/submit-report" 
-        component={() => (
-          <AppLayout>
-            <div className="space-y-6">
-              <h1 className="text-2xl font-bold">Submit Report</h1>
-              {/* Report submission forms will be added here */}
-            </div>
           </AppLayout>
         )} 
       />

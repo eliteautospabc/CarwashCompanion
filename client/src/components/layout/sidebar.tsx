@@ -8,6 +8,11 @@ import {
   BarChart2,
   ClipboardList,
   LogOut,
+  Car,
+  AlertTriangle,
+  Wind,
+  Wrench,
+  CheckSquare
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -18,16 +23,22 @@ export function Sidebar() {
 
   const isOwner = user?.role === "owner";
 
-  const navigation = [
-    { name: "Reports Dashboard", href: "/reports", icon: FileText },
-    ...(isOwner ? [
-      { name: "Code Database", href: "/codes", icon: KeyRound },
-      { name: "User Management", href: "/users", icon: Users },
-      { name: "Analytics", href: "/analytics", icon: BarChart2 },
-      { name: "Settings", href: "/settings", icon: Settings },
-    ] : []),
-    { name: "Submit Report", href: "/submit-report", icon: ClipboardList },
+  const staffNav = [
+    { name: "Re-Wash Report", href: "/reports/rewash", icon: Car },
+    { name: "Problems Report", href: "/reports/problems", icon: AlertTriangle },
+    { name: "Self-Serve Report", href: "/reports/self-serve", icon: Wind },
+    { name: "Repairs Report", href: "/reports/repairs", icon: Wrench },
+    { name: "Maintenance", href: "/maintenance", icon: CheckSquare },
   ];
+
+  const ownerNav = [
+    { name: "Reports Dashboard", href: "/reports", icon: FileText },
+    { name: "Code Database", href: "/codes", icon: KeyRound },
+    { name: "User Management", href: "/users", icon: Users },
+    { name: "Settings", href: "/settings", icon: Settings },
+  ];
+
+  const navigation = isOwner ? ownerNav : staffNav;
 
   const handleLogout = () => {
     logout();

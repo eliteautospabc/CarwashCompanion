@@ -18,6 +18,7 @@ import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
 import UserManagement from "@/components/users/user-management";
 import { type Report, type CarwashCode } from "@shared/schema";
+import ReportsDashboard from "@/components/reports/reports-dashboard";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -69,93 +70,24 @@ function StaffDashboard() {
 }
 
 function OwnerDashboard() {
-  const { data: reports = [], isLoading: reportsLoading } = useQuery<Report[]>({
-    queryKey: ["/api/reports"],
-  });
-
-  const { data: codes = [], isLoading: codesLoading } = useQuery<CarwashCode[]>({
-    queryKey: ["/api/codes"],
-  });
-
-  if (reportsLoading || codesLoading) {
-    return (
-      <div className="grid gap-6">
-        <Card className="p-6">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto" />
-        </Card>
-      </div>
-    );
-  }
-
   return (
-    <div className="grid grid-cols-1 gap-6">
-      <UserManagement />
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">Owner Account (Reports & Management)</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Reports</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {reports.length === 0 ? (
-                <p className="text-muted-foreground text-center py-4">
-                  No reports found
-                </p>
-              ) : (
-                reports.slice(0, 5).map((report) => (
-                  <div key={report.id} className="flex items-center justify-between border-b pb-2">
-                    <div>
-                      <p className="font-medium capitalize">{report.type}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(report.dateTime).toLocaleString()}
-                      </p>
-                      <p className="text-sm mt-1 line-clamp-2">
-                        {report.content.description}
-                      </p>
-                    </div>
-                    <Badge variant={report.status === "pending" ? "secondary" : "default"}>
-                      {report.status}
-                    </Badge>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="reports">
+        <TabsList>
+          <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
+          <TabsTrigger value="users">User Management</TabsTrigger>
+        </TabsList>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Active Codes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {!codes.length ? (
-                <p className="text-muted-foreground text-center py-4">
-                  No active codes
-                </p>
-              ) : (
-                codes
-                  .filter((code) => code.status === 'active')
-                  .slice(0, 5)
-                  .map((code) => (
-                    <div key={code.id} className="flex items-center justify-between border-b pb-2">
-                      <div>
-                        <p className="font-medium">{code.code}</p>
-                        <p className="text-sm text-muted-foreground capitalize">
-                          {code.type}
-                        </p>
-                      </div>
-                      <p className="text-sm">
-                        Expires: {code.expiresAt ? new Date(code.expiresAt).toLocaleDateString() : 'Never'}
-                      </p>
-                    </div>
-                  ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+        <TabsContent value="reports">
+          <ReportsDashboard />
+        </TabsContent>
+
+        <TabsContent value="users">
+          <UserManagement />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

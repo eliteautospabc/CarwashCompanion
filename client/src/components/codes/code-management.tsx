@@ -1,26 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -35,9 +16,7 @@ import { useState } from "react";
 
 export default function CodeManagement() {
   const { toast } = useToast();
-  const { data: codes } = useQuery<CarwashCode[]>({ 
-    queryKey: ["/api/codes"],
-  });
+  const { data: codes } = useQuery<CarwashCode[]>({ queryKey: ["/api/codes"] });
   const [previewCodes, setPreviewCodes] = useState<string[]>([]);
   const [inputError, setInputError] = useState<string>("");
 
@@ -48,18 +27,11 @@ export default function CodeManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/codes"] });
-      toast({
-        title: "Success",
-        description: "Codes have been added successfully",
-      });
+      toast({ title: "Success", description: "Codes have been added successfully" });
       setPreviewCodes([]);
     },
     onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -69,10 +41,7 @@ export default function CodeManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/codes"] });
-      toast({
-        title: "Success",
-        description: "Code has been deleted",
-      });
+      toast({ title: "Success", description: "Code has been deleted" });
     },
   });
 
@@ -80,33 +49,24 @@ export default function CodeManagement() {
   const usedCodes = codes?.filter(code => code.status === "used") || [];
 
   const validateAndPreviewCodes = (input: string) => {
-    const codes = input.split("\n")
-      .map(code => code.trim())
-      .filter(code => code.length > 0);
-
-    // Validate each code
+    const codes = input.split("\n").map(code => code.trim()).filter(code => code.length > 0);
     const invalidCodes = codes.filter(code => !/^\d{5}$/.test(code));
     if (invalidCodes.length > 0) {
       setInputError(`Invalid codes found: ${invalidCodes.join(", ")}. All codes must be exactly 5 digits.`);
       setPreviewCodes([]);
       return false;
     }
-
-    // Check for duplicates
     const uniqueCodes = new Set(codes);
     if (uniqueCodes.size !== codes.length) {
       setInputError("Duplicate codes found. Each code must be unique.");
       setPreviewCodes([]);
       return false;
     }
-
-    // Check maximum limit
     if (codes.length > 20) {
       setInputError("Maximum 20 codes allowed per section.");
       setPreviewCodes([]);
       return false;
     }
-
     setInputError("");
     setPreviewCodes(codes);
     return true;
@@ -117,107 +77,75 @@ export default function CodeManagement() {
     const formData = new FormData(event.currentTarget);
     const codesInput = formData.get("codes")?.toString() || "";
     const expiresAt = formData.get("expiresAt")?.toString() || "";
-
-    if (!validateAndPreviewCodes(codesInput)) {
-      return;
-    }
-
+    if (!validateAndPreviewCodes(codesInput)) return;
     if (!expiresAt) {
       setInputError("Please enter an expiry date");
       return;
     }
-
-    createCodeMutation.mutate({ 
-      codes: previewCodes,
-      type,
-      expiresAt
-    });
+    createCodeMutation.mutate({ codes: previewCodes, type, expiresAt });
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <h1 className="text-3xl font-bold">Owner Code Database</h1>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {[
           { id: "ultimate", label: "Ultimate Carwash Code" },
           { id: "deluxe", label: "Deluxe Carwash Code" },
           { id: "basic", label: "Basic Carwash Code" }
         ].map(type => (
-          <Card key={type.id}>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>{type.label}</CardTitle>
+          <Card key={type.id} className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between py-2">
+              <CardTitle className="text-base">{type.label}</CardTitle>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button>
-                    <PlusCircle className="w-4 h-4 mr-2" />
-                    Add Codes
-                  </Button>
+                  <Button size="sm"><PlusCircle className="w-4 h-4 mr-2" />Add</Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Add New {type.label}s</DialogTitle>
-                    <DialogDescription>
-                      Enter up to 20 five-digit codes, one per line. All codes will share the same expiry date.
-                    </DialogDescription>
+                    <DialogDescription>Enter up to 20 five-digit codes, one per line.</DialogDescription>
                   </DialogHeader>
-                  <form onSubmit={(e) => handleBulkAdd(type.id, e)} className="space-y-4">
+                  <form onSubmit={(e) => handleBulkAdd(type.id, e)} className="space-y-3">
                     <div>
                       <Label htmlFor={`${type.id}-codes`}>Enter Codes</Label>
-                      <Textarea
-                        id={`${type.id}-codes`}
-                        name="codes"
-                        className="font-mono"
-                        required
-                        placeholder="11111&#10;11112&#10;11113"
-                        rows={5}
-                        onChange={(e) => validateAndPreviewCodes(e.target.value)}
-                      />
+                      <Textarea id={`${type.id}-codes`} name="codes" className="font-mono" required
+                        placeholder="11111&#10;11112&#10;11113" rows={5}
+                        onChange={(e) => validateAndPreviewCodes(e.target.value)} />
                       {inputError && (
-                        <Alert variant="destructive" className="mt-2">
+                        <Alert variant="destructive" className="mt-1">
                           <AlertCircle className="h-4 w-4" />
                           <AlertDescription>{inputError}</AlertDescription>
                         </Alert>
                       )}
                       {previewCodes.length > 0 && (
-                        <div className="mt-2">
-                          <p className="text-sm text-muted-foreground">
-                            Valid codes to be added: {previewCodes.length}
-                          </p>
-                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Valid codes to be added: {previewCodes.length}
+                        </p>
                       )}
                     </div>
                     <div>
                       <Label htmlFor={`${type.id}-expiry`}>Expiry Date</Label>
-                      <Input
-                        id={`${type.id}-expiry`}
-                        name="expiresAt"
-                        type="date"
-                        required
-                      />
+                      <Input id={`${type.id}-expiry`} name="expiresAt" type="date" required />
                     </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full" 
-                      disabled={createCodeMutation.isPending || previewCodes.length === 0}
-                    >
+                    <Button type="submit" className="w-full" 
+                      disabled={createCodeMutation.isPending || previewCodes.length === 0}>
                       {createCodeMutation.isPending ? "Adding..." : "Add Codes"}
                     </Button>
                   </form>
                 </DialogContent>
               </Dialog>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                {/* Active Codes */}
+            <CardContent className="p-2">
+              <div className="space-y-2">
                 <div>
-                  <h3 className="font-semibold mb-2">Active Codes</h3>
+                  <h3 className="font-semibold text-sm mb-1">Active Codes</h3>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Expiry</TableHead>
-                        <TableHead></TableHead>
+                        <TableHead className="py-1">Code</TableHead>
+                        <TableHead className="py-1">Expiry</TableHead>
+                        <TableHead className="w-8"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -226,18 +154,14 @@ export default function CodeManagement() {
                         .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime())
                         .map(code => (
                           <TableRow key={code.id}>
-                            <TableCell className="font-mono">{code.code}</TableCell>
-                            <TableCell>{format(new Date(code.expiresAt), "dd/MM/yy")}</TableCell>
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  if (window.confirm("Are you sure you want to delete this code?")) {
-                                    archiveCodeMutation.mutate(code.id);
-                                  }
-                                }}
-                              >
+                            <TableCell className="font-mono py-1">{code.code}</TableCell>
+                            <TableCell className="py-1">{format(new Date(code.expiresAt), "dd/MM/yy")}</TableCell>
+                            <TableCell className="py-1">
+                              <Button variant="ghost" size="sm" onClick={() => {
+                                if (window.confirm("Delete this code?")) {
+                                  archiveCodeMutation.mutate(code.id);
+                                }
+                              }}>
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </TableCell>
@@ -246,15 +170,13 @@ export default function CodeManagement() {
                     </TableBody>
                   </Table>
                 </div>
-
-                {/* Used Codes */}
                 <div>
-                  <h3 className="font-semibold mb-2">Used Codes</h3>
+                  <h3 className="font-semibold text-sm mb-1">Used Codes</h3>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Date Used</TableHead>
+                        <TableHead className="py-1">Code</TableHead>
+                        <TableHead className="py-1">Used</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -263,8 +185,8 @@ export default function CodeManagement() {
                         .sort((a, b) => new Date(b.usedAt!).getTime() - new Date(a.usedAt!).getTime())
                         .map(code => (
                           <TableRow key={code.id}>
-                            <TableCell className="font-mono">{code.code}</TableCell>
-                            <TableCell>
+                            <TableCell className="font-mono py-1">{code.code}</TableCell>
+                            <TableCell className="py-1">
                               {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy")}
                             </TableCell>
                           </TableRow>

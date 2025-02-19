@@ -19,21 +19,27 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { type CarwashCode } from "@shared/schema";
-import { PlusCircle, Trash2 } from "lucide-react";
+import { PlusCircle, Trash2, AlertCircle } from "lucide-react";
+import { useState } from "react";
 
 export default function CodeManagement() {
   const { toast } = useToast();
   const { data: codes } = useQuery<CarwashCode[]>({ 
     queryKey: ["/api/codes"],
   });
+  const [previewCodes, setPreviewCodes] = useState<string[]>([]);
+  const [inputError, setInputError] = useState<string>("");
 
   const createCodeMutation = useMutation({
     mutationFn: async (data: { codes: string[], type: string, expiresAt: string }) => {
@@ -44,8 +50,9 @@ export default function CodeManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/codes"] });
       toast({
         title: "Success",
-        description: "Codes have been added",
+        description: "Codes have been added successfully",
       });
+      setPreviewCodes([]);
     },
     onError: (error) => {
       toast({
@@ -72,45 +79,59 @@ export default function CodeManagement() {
   const activeCodes = codes?.filter(code => code.status === "active") || [];
   const usedCodes = codes?.filter(code => code.status === "used") || [];
 
+  const validateAndPreviewCodes = (input: string) => {
+    const codes = input.split("\n")
+      .map(code => code.trim())
+      .filter(code => code.length > 0);
+
+    // Validate each code
+    const invalidCodes = codes.filter(code => !/^\d{5}$/.test(code));
+    if (invalidCodes.length > 0) {
+      setInputError(`Invalid codes found: ${invalidCodes.join(", ")}. All codes must be exactly 5 digits.`);
+      setPreviewCodes([]);
+      return false;
+    }
+
+    // Check for duplicates
+    const uniqueCodes = new Set(codes);
+    if (uniqueCodes.size !== codes.length) {
+      setInputError("Duplicate codes found. Each code must be unique.");
+      setPreviewCodes([]);
+      return false;
+    }
+
+    // Check maximum limit
+    if (codes.length > 20) {
+      setInputError("Maximum 20 codes allowed per section.");
+      setPreviewCodes([]);
+      return false;
+    }
+
+    setInputError("");
+    setPreviewCodes(codes);
+    return true;
+  };
+
   const handleBulkAdd = async (type: string, event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const codesInput = formData.get("codes")?.toString() || "";
-    const codes = codesInput.split("\n")
-      .map(code => code.trim())
-      .filter(code => code.length > 0)
-      .filter(code => /^\d{5}$/.test(code)); // Only allow 5-digit codes
-
     const expiresAt = formData.get("expiresAt")?.toString() || "";
 
-    if (!codes.length) {
-      toast({
-        title: "Error",
-        description: "Please enter valid 5-digit codes",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (codes.length > 20) {
-      toast({
-        title: "Error",
-        description: "Maximum 20 codes allowed per section",
-        variant: "destructive",
-      });
+    if (!validateAndPreviewCodes(codesInput)) {
       return;
     }
 
     if (!expiresAt) {
-      toast({
-        title: "Error",
-        description: "Please enter an expiry date",
-        variant: "destructive",
-      });
+      setInputError("Please enter an expiry date");
       return;
     }
 
-    createCodeMutation.mutate({ codes, type, expiresAt });
+    createCodeMutation.mutate({ 
+      codes: previewCodes,
+      type,
+      expiresAt
+    });
   };
 
   return (
@@ -136,20 +157,35 @@ export default function CodeManagement() {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Add New {type.label}s</DialogTitle>
+                    <DialogDescription>
+                      Enter up to 20 five-digit codes, one per line. All codes will share the same expiry date.
+                    </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={(e) => handleBulkAdd(type.id, e)} className="space-y-4">
                     <div>
-                      <Label htmlFor={`${type.id}-codes`}>Enter Codes (one per line)</Label>
-                      <Input
+                      <Label htmlFor={`${type.id}-codes`}>Enter Codes</Label>
+                      <Textarea
                         id={`${type.id}-codes`}
                         name="codes"
                         className="font-mono"
                         required
                         placeholder="11111&#10;11112&#10;11113"
+                        rows={5}
+                        onChange={(e) => validateAndPreviewCodes(e.target.value)}
                       />
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Enter up to 20 five-digit codes, one per line
-                      </p>
+                      {inputError && (
+                        <Alert variant="destructive" className="mt-2">
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertDescription>{inputError}</AlertDescription>
+                        </Alert>
+                      )}
+                      {previewCodes.length > 0 && (
+                        <div className="mt-2">
+                          <p className="text-sm text-muted-foreground">
+                            Valid codes to be added: {previewCodes.length}
+                          </p>
+                        </div>
+                      )}
                     </div>
                     <div>
                       <Label htmlFor={`${type.id}-expiry`}>Expiry Date</Label>
@@ -160,7 +196,11 @@ export default function CodeManagement() {
                         required
                       />
                     </div>
-                    <Button type="submit" className="w-full" disabled={createCodeMutation.isPending}>
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={createCodeMutation.isPending || previewCodes.length === 0}
+                    >
                       {createCodeMutation.isPending ? "Adding..." : "Add Codes"}
                     </Button>
                   </form>

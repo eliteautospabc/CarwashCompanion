@@ -141,10 +141,12 @@ export class DatabaseStorage implements IStorage {
     const [newCode] = await db
       .insert(carwashCodes)
       .values({
-        ...code,
-        status: code.status || "active",
-        usedAt: code.usedAt || null,
-        expiresAt: code.expiresAt || null
+        code: code.code,
+        type: code.type,
+        status: "active",
+        expiresAt: new Date(code.expiresAt),
+        usedAt: null,
+        batchId: code.batchId
       })
       .returning();
     return newCode;

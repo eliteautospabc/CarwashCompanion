@@ -1,22 +1,14 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertReportSchema, type InsertReport, type RewashReportContent } from "@shared/schema";
+import { insertReportSchema, type InsertReport, type RewashReportContent, type CarwashCode } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  FormDescription,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
@@ -25,14 +17,17 @@ export default function RewashForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { data: codes } = useQuery<CarwashCode[]>({ queryKey: ["/api/codes"] });
 
   const currentDate = format(new Date(), "yyyy-MM-dd");
+  const currentTime = format(new Date(), "HH:mm");
 
   const form = useForm<InsertReport>({
     resolver: zodResolver(insertReportSchema),
     defaultValues: {
       type: "rewash",
       userId: user?.id,
+      dateTime: new Date().toISOString(),
       content: {
         carwashType: undefined,
         problemType: undefined,
@@ -45,16 +40,33 @@ export default function RewashForm() {
         carwashCodeNeeded: false,
         carwashCode: undefined,
         carwashCodeType: undefined,
-      } as RewashReportContent
+        reportedBy: user?.username,
+        reportDate: currentDate,
+        reportTime: currentTime,
+      } as RewashReportContent,
+      images: [],
     }
   });
 
   const mutation = useMutation({
     mutationFn: async (data: InsertReport) => {
-      const res = await apiRequest("POST", "/api/reports", {
-        ...data,
-        userId: user?.id,
+      const formData = new FormData();
+      formData.append('type', data.type);
+      formData.append('userId', String(user?.id));
+      formData.append('content', JSON.stringify(data.content));
+
+      if (data.images) {
+        Array.from(data.images).forEach((file, index) => {
+          formData.append(`images`, file);
+        });
+      }
+
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        body: formData
       });
+
+      if (!res.ok) throw new Error('Failed to submit report');
       return res.json();
     },
     onSuccess: () => {
@@ -74,9 +86,67 @@ export default function RewashForm() {
     },
   });
 
+  // Filter active codes based on type
+  const getAvailableCodes = (type: string) => {
+    return codes?.filter(code => 
+      code.status === "active" && 
+      code.type === type.toLowerCase().split(' ')[0]
+    ) || [];
+  };
+
+  const handleImagePreview = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+
+    // TODO: Add image preview and rotation functionality
+    form.setValue('images', files);
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <FormField
+            control={form.control}
+            name="content.reportDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Date of Problem</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="content.reportTime"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Time of Problem</FormLabel>
+                <FormControl>
+                  <Input type="time" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="content.reportedBy"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Reported By</FormLabel>
+                <FormControl>
+                  <Input {...field} disabled />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
         <FormField
           control={form.control}
           name="content.carwashType"
@@ -132,33 +202,36 @@ export default function RewashForm() {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="content.carwashPurchased"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Carwash Purchased</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select carwash type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Ultimate Carwash">Ultimate Carwash</SelectItem>
-                  <SelectItem value="Deluxe Carwash">Deluxe Carwash</SelectItem>
-                  <SelectItem value="Basic Carwash">Basic Carwash</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormDescription className="italic">
+                Indicate where carwash missed washing or what went wrong
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <FormField
+            control={form.control}
+            name="content.carwashPurchased"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Carwash Purchased</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select carwash type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Ultimate Carwash">Ultimate Carwash</SelectItem>
+                    <SelectItem value="Deluxe Carwash">Deluxe Carwash</SelectItem>
+                    <SelectItem value="Basic Carwash">Basic Carwash</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="content.purchaseDate"
@@ -172,38 +245,38 @@ export default function RewashForm() {
               </FormItem>
             )}
           />
-
-          <FormField
-            control={form.control}
-            name="content.receiptValidated"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Receipt Validated?</FormLabel>
-                <FormControl>
-                  <RadioGroup
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                    className="flex space-x-4"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Yes" id="receipt-yes" />
-                      <label htmlFor="receipt-yes">Yes</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="No" id="receipt-no" />
-                      <label htmlFor="receipt-no">No</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Not Applicable" id="receipt-na" />
-                      <label htmlFor="receipt-na">Not Applicable</label>
-                    </div>
-                  </RadioGroup>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
         </div>
+
+        <FormField
+          control={form.control}
+          name="content.receiptValidated"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Receipt Validated?</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="flex space-x-4"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="Yes" id="receipt-yes" />
+                    <label htmlFor="receipt-yes">Yes</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="No" id="receipt-no" />
+                    <label htmlFor="receipt-no">No</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="Not Applicable" id="receipt-na" />
+                    <label htmlFor="receipt-na">Not Applicable</label>
+                  </div>
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
@@ -213,7 +286,7 @@ export default function RewashForm() {
               <FormItem>
                 <FormLabel>Customer Name</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} required />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -227,7 +300,7 @@ export default function RewashForm() {
               <FormItem>
                 <FormLabel>Customer Contact Information</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} required />
                 </FormControl>
                 <FormDescription className="italic">
                   Input customer's phone number or email address
@@ -266,26 +339,53 @@ export default function RewashForm() {
         />
 
         {form.watch("content.carwashCodeNeeded") && (
-          <FormField
-            control={form.control}
-            name="content.carwashCodeType"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Select Carwash Code Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select code type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Ultimate Carwash Code">Ultimate Carwash Code</SelectItem>
-                    <SelectItem value="Deluxe Carwash Code">Deluxe Carwash Code</SelectItem>
-                    <SelectItem value="Basic Carwash Code">Basic Carwash Code</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
+          <>
+            <FormField
+              control={form.control}
+              name="content.carwashCodeType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Carwash Code Type</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select code type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Ultimate Carwash Code">Ultimate Carwash Code</SelectItem>
+                      <SelectItem value="Deluxe Carwash Code">Deluxe Carwash Code</SelectItem>
+                      <SelectItem value="Basic Carwash Code">Basic Carwash Code</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {form.watch("content.carwashCodeType") && (
+              <FormField
+                control={form.control}
+                name="content.carwashCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Select Code</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a code" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getAvailableCodes(form.watch("content.carwashCodeType")).map(code => (
+                          <SelectItem key={code.id} value={code.code}>
+                            {code.code} (Expires: {format(new Date(code.expiresAt), "dd/MM/yy")})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
-          />
+          </>
         )}
 
         <FormField
@@ -299,11 +399,12 @@ export default function RewashForm() {
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={(e) => field.onChange(e.target.files)}
+                  onChange={handleImagePreview}
                 />
               </FormControl>
               <FormDescription className="italic">
-                Take pictures of areas that are not clean
+                Take pictures of areas that are not clean. 
+                Supported formats: JPG, PNG. Maximum file size: 5MB per image.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -311,7 +412,7 @@ export default function RewashForm() {
         />
 
         <Button type="submit" disabled={mutation.isPending}>
-          Submit Report
+          {mutation.isPending ? "Submitting..." : "Submit Report"}
         </Button>
       </form>
     </Form>

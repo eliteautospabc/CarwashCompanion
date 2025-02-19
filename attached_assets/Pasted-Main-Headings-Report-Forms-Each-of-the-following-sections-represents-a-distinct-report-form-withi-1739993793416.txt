@@ -1,0 +1,62 @@
+Main Headings (Report Forms)
+Each of the following sections represents a distinct report form within the application.
+1. Automatic Carwash Re-Wash
+This form is used when a customer is dissatisfied with an automatic carwash and requires a re-wash.
+1.	Date of Problem:
+•	Auto-select current date
+•	Able to change date
+2.	Time of Problem:
+•	Auto-select current time
+•	Able to change time
+3.	Reported By:
+•	Auto-select Name of user registered
+4.	Which Automatic Carwash?
+•	Have 2 options to select ‘TouchLess’ and ‘Feather-Touch’
+•	Mandatory field to be selected
+5.	Select the Problem:
+•	Have predetermined options the User can select from
+•	‘Select’
+•	‘Car did not come clean’
+•	‘Malfunction in carwash’
+•	‘Previous carwash issue’
+•	‘Other’
+•	If 'Other' is selected, display a text input field for the user to specify the problem in detail.
+•	Mandatory field to be selected
+6.	Describe the Problem:
+•	Have open filed for User to type in description of the problem
+•	Have note in italic – “Indicate where carwash missed washing or what went wrong”
+7.	Carwash Purchased:
+•	Select 1 of 3 options
+•	Ultimate Carwash
+•	Deluxe Carwash
+•	Basic Carwash
+8.	Date of Carwash Purchase:
+•	Auto-select current date
+•	Able to change date
+9.	Receipt Validated?
+•	With clickable box ‘Yes’ or ‘No’ or ‘Not Appliable’
+10.	Customer Name:
+•	Have open filed for User to type details of customer name
+•	Mandatory field to be selected
+11.	Customer Contact information (Phone or e-mail)
+•	Have open filed for User to type details of customer phone or email address
+•	Have note in italic – “Input customer’s phone number or email address”
+•	Mandatory field to be selected
+12.	Carwash Code Needed?
+•	Have 2 options to select on ‘Yes’ or ‘No’
+•	Mandatory field to be selected
+13.	If Carwash Code Provided is selected ‘Yes’
+•	Select 1 of 3 options
+•	Ultimate Carwash Code
+•	Deluxe Carwash Code
+•	Basic Carwash Code
+•	Display codes in a clear, readable format (e.g., 'XXXXX (Expires: YYYY-MM-DD)').
+•	Ensure that the dropdown is dynamically updated in real-time to reflect codes that have been used by other employees. Avoid race conditions.
+•	User can scroll the active code available to them (Excluding used codes) Based on type of code picked: (‘Ultimate Carwash Code’, ‘Deluxe Carwash Code’ or ‘Basic Carwash Code’). Codes will come from ‘Owner Code Database’
+•	Once report has been submitted, The active code picked will be moved from ‘Active Code’ to the ‘Used Codes’ headings under the correct heading (‘Ultimate’, ‘Deluxe’ or ‘Basic’) Add a confirmation message to inform users of successful actions.
+•	A date and time stamped will be shown next to the ‘Used Code’ in the ‘Owner Code Database’ based on the time and date the report is submitted.
+14.	Picture of Issue
+•	Add note “Take pictures of areas that are not clean”
+•	Should be able to upload pictures to the report from iPhone picture
+•	Should be able to upload pictures to the report from iPhone picture. Specify the allowed image file types (e.g., JPG, PNG) and maximum file size to prevent upload errors. Display these constraints clearly to the user before they upload. After the user uploads the image, display a thumbnail preview of the image on the form before submission, so the user can verify they've selected the correct image. If the picture is sideways, the user can rotate the picture before the photo has been sent.
+15.	Indicate Report has been sent with a message “Report has been sent”

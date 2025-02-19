@@ -125,20 +125,19 @@ export default function RewashForm() {
     },
   });
 
-  // Filter active codes based on type
+  // Filter active codes based on type and sort by expiration date
   const getAvailableCodes = (type: string) => {
-    return codes?.filter(code => 
+    return (codes?.filter(code => 
       code.status === "active" && 
       code.type === type.toLowerCase().split(' ')[0]
-    ) || [];
+    ) || [])
+    .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime());
   };
 
   const handleImagePreview = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length) return;
-
-    // TODO: Add image preview and rotation functionality
-    form.setValue('images', files);
+    form.setValue('images', Array.from(files));
   };
 
   return (

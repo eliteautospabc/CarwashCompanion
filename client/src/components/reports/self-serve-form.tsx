@@ -24,6 +24,7 @@ import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function SelfServeForm() {
   const { toast } = useToast();
@@ -44,6 +45,7 @@ export default function SelfServeForm() {
         type: "self-serve",
         serviceType: "self-serve",
         stallNumber: "",
+        stallNumbers: [],
         description: "",
         shutdown: false,
         moneyLost: false,
@@ -209,22 +211,34 @@ export default function SelfServeForm() {
 
         <FormField
           control={form.control}
-          name="content.stallNumber"
+          name="content.stallNumbers"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Stall Number</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select stall number" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getStallOptions(serviceType).map((num) => (
-                    <SelectItem key={num} value={num.toString()}>
+              <FormLabel>Stall Numbers (Select all that apply)</FormLabel>
+              <div className="grid grid-cols-3 gap-4">
+                {getStallOptions(serviceType).map((num) => (
+                  <div key={num} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`stall-${num}`}
+                      checked={field.value?.includes(num.toString())}
+                      onCheckedChange={(checked) => {
+                        const currentValue = field.value || [];
+                        const numStr = num.toString();
+                        const newValue = checked
+                          ? [...currentValue, numStr]
+                          : currentValue.filter((v) => v !== numStr);
+                        field.onChange(newValue);
+                      }}
+                    />
+                    <label
+                      htmlFor={`stall-${num}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
                       Stall {num}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    </label>
+                  </div>
+                ))}
+              </div>
               <FormMessage />
             </FormItem>
           )}

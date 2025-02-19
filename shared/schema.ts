@@ -37,9 +37,11 @@ export const rewashReportContentSchema = z.object({
   ]).optional(),
 });
 
+// Update the self-serve report content schema to support multiple stall numbers
 export const selfServeReportContentSchema = z.object({
   serviceType: z.enum(["self-serve", "vacuum", "electric-charger"]),
-  stallNumber: z.string(),
+  stallNumber: z.string().optional(), // Keep for backward compatibility
+  stallNumbers: z.array(z.string()).optional(), // Add new field for multiple stalls
   description: z.string(),
   shutdown: z.boolean(),
   moneyLost: z.boolean(),

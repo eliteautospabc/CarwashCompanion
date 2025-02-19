@@ -32,7 +32,6 @@ export default function RewashForm() {
     defaultValues: {
       type: "rewash",
       userId: user?.id,
-      dateTime: new Date().toISOString(),
       content: {
         carwashType: "TouchLess",
         problemType: "Car did not come clean",
@@ -50,7 +49,8 @@ export default function RewashForm() {
         reportTime: currentTime,
       },
       images: [],
-      status: "pending"
+      status: "pending",
+      dateTime: new Date().toISOString(),
     }
   });
 
@@ -61,28 +61,43 @@ export default function RewashForm() {
       }
 
       const formData = new FormData();
+
+      // Basic fields
       formData.append('type', data.type);
       formData.append('userId', String(data.userId));
       formData.append('status', data.status || "pending");
+      formData.append('dateTime', data.dateTime);
 
-      // Ensure all content fields are strings before stringifying
+      // Convert content to proper format and stringify
       const contentToSend = {
         ...data.content,
         carwashCodeNeeded: Boolean(data.content.carwashCodeNeeded),
         reportDate: String(data.content.reportDate),
         reportTime: String(data.content.reportTime),
-        purchaseDate: String(data.content.purchaseDate)
+        purchaseDate: String(data.content.purchaseDate),
+        // Ensure optional fields are properly handled
+        carwashCode: data.content.carwashCode || null,
+        carwashCodeType: data.content.carwashCodeType || null,
       };
 
+      // Explicitly stringify the content
       formData.append('content', JSON.stringify(contentToSend));
 
+      // Handle image files
       if (data.images?.length) {
-        Array.from(data.images).forEach(file => {
+        Array.from(data.images).forEach((file) => {
           formData.append('images', file);
         });
       }
 
+      console.log('Submitting form data:', {
+        type: data.type,
+        userId: data.userId,
+        content: contentToSend,
+      });
+
       const response = await apiRequest("POST", "/api/reports", formData);
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to submit report");
@@ -96,10 +111,7 @@ export default function RewashForm() {
         title: "Success",
         description: "Report has been sent",
       });
-
-      // Reset form with initial values
-      const initialValues = form.formState.defaultValues;
-      form.reset(initialValues);
+      form.reset(form.formState.defaultValues);
     },
     onError: (error: Error) => {
       console.error('Form validation errors:', form.formState.errors);
@@ -137,7 +149,10 @@ export default function RewashForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
+      <form onSubmit={form.handleSubmit((data) => {
+        console.log('Form data before submission:', data);
+        mutation.mutate(data);
+      })} className="space-y-6">
         {formErrors.length > 0 && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />

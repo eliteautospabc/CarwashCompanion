@@ -82,7 +82,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
     }
-    
+
     const task = await storage.createTask(req.body);
     res.status(201).json(task);
   });
@@ -97,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
     }
-    
+
     const order = z.number().parse(req.body.order);
     await storage.updateTaskOrder(parseInt(req.params.id), order);
     res.sendStatus(200);
@@ -108,9 +108,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
     }
-    
-    const code = await storage.createCode(req.body);
-    res.status(201).json(code);
+
+    const { codes, type, expiresAt } = req.body;
+
+    try {
+      // Create each code in the batch
+      const createdCodes = await Promise.all(
+        codes.map(code =>
+          storage.createCode({
+            code,
+            type,
+            expiresAt,
+            batchId: new Date().toISOString() // Group codes created together
+          })
+        )
+      );
+
+      res.status(201).json(createdCodes);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to create codes"
+      });
+    }
   });
 
   app.get("/api/codes", async (req, res) => {

@@ -8,6 +8,7 @@ import AuthPage from "@/pages/auth-page";
 import { AppLayout } from "@/components/layout/app-layout";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
 import UserManagement from "@/components/users/user-management";
+import CodeManagement from "@/components/codes/code-management";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
@@ -35,6 +36,14 @@ function Router() {
         component={() => (
           <AppLayout>
             <UserManagement />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/codes" 
+        component={() => (
+          <AppLayout>
+            <CodeManagement />
           </AppLayout>
         )} 
       />

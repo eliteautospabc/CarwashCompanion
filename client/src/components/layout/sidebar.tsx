@@ -21,7 +21,7 @@ export function Sidebar() {
   const navigation = [
     { name: "Reports Dashboard", href: "/reports", icon: FileText },
     ...(isOwner ? [
-      { name: "Code Management", href: "/codes", icon: KeyRound },
+      { name: "Code Database", href: "/codes", icon: KeyRound },
       { name: "User Management", href: "/users", icon: Users },
       { name: "Analytics", href: "/analytics", icon: BarChart2 },
       { name: "Settings", href: "/settings", icon: Settings },

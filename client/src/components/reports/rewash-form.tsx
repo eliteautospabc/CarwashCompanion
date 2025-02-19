@@ -13,8 +13,9 @@ import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import { z } from "zod";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, Loader2 } from "lucide-react";
 
-// Extend the schema to add custom validation messages
 const validationSchema = insertReportSchema.extend({
   content: z.object({
     carwashType: z.string({ required_error: "Please select a carwash type" }),
@@ -61,7 +62,7 @@ export default function RewashForm() {
         carwashCodeNeeded: false,
         carwashCode: undefined,
         carwashCodeType: undefined,
-        reportedBy: user?.username,
+        reportedBy: user?.username || "",
         reportDate: currentDate,
         reportTime: currentTime,
       } as RewashReportContent,
@@ -72,36 +73,30 @@ export default function RewashForm() {
 
   const mutation = useMutation({
     mutationFn: async (data: InsertReport) => {
-      try {
-        if (!data.userId) {
-          throw new Error("User ID is required");
-        }
-
-        const formData = new FormData();
-        formData.append('type', data.type);
-        formData.append('userId', String(data.userId));
-        formData.append('content', JSON.stringify(data.content));
-        formData.append('status', data.status);
-
-        if (data.images?.length) {
-          Array.from(data.images).forEach((file) => {
-            formData.append('images', file);
-          });
-        }
-
-        const res = await apiRequest("POST", "/api/reports", formData, {
-          headers: {} // Let browser set correct multipart boundary
-        });
-
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.message || 'Failed to submit report');
-        }
-        return res.json();
-      } catch (error: any) {
-        console.error('Submission error:', error);
-        throw error;
+      if (!data.userId) {
+        throw new Error("Please log in to submit reports");
       }
+
+      const formData = new FormData();
+      formData.append('type', data.type);
+      formData.append('userId', String(data.userId));
+      formData.append('content', JSON.stringify(data.content));
+      formData.append('status', data.status);
+
+      if (data.images?.length) {
+        Array.from(data.images).forEach((file, index) => {
+          formData.append(`images`, file);
+        });
+      }
+
+      const response = await apiRequest("POST", "/api/reports", formData);
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to submit report");
+      }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
@@ -109,23 +104,42 @@ export default function RewashForm() {
         title: "Success",
         description: "Report has been sent",
       });
-      form.reset(form.getValues()); // Preserve default values
+      // Reset form but keep default values
+      form.reset({
+        type: "rewash",
+        userId: user?.id,
+        dateTime: new Date().toISOString(),
+        content: {
+          carwashType: "TouchLess",
+          problemType: "Car did not come clean",
+          problemDescription: "",
+          carwashPurchased: "Ultimate Carwash",
+          purchaseDate: currentDate,
+          receiptValidated: "Not Applicable",
+          customerName: "",
+          customerContact: "",
+          carwashCodeNeeded: false,
+          carwashCode: undefined,
+          carwashCodeType: undefined,
+          reportedBy: user?.username || "",
+          reportDate: currentDate,
+          reportTime: currentTime,
+        } as RewashReportContent,
+        images: [],
+        status: "pending"
+      });
     },
     onError: (error: Error) => {
-      // Log form validation errors
-      if (Object.keys(form.formState.errors).length > 0) {
-        console.error('Form validation errors:', form.formState.errors);
-      }
+      console.error('Form validation errors:', form.formState.errors);
 
       toast({
         title: "Error",
-        description: error.message || "Failed to submit report. Please check all required fields.",
+        description: error.message || "Please check all required fields",
         variant: "destructive",
       });
     },
   });
 
-  // Filter active codes based on type and sort by expiration date
   const getAvailableCodes = (type: string) => {
     return (codes?.filter(code => 
       code.status === "active" && 
@@ -140,51 +154,69 @@ export default function RewashForm() {
     form.setValue('images', Array.from(files));
   };
 
+  // Show all form errors in a list at the top
+  const formErrors = Object.entries(form.formState.errors).map(([key, error]) => {
+    if (key === 'content') {
+      return Object.entries(error).map(([contentKey, contentError]) => (
+        <li key={`content.${contentKey}`}>{contentError?.message}</li>
+      ));
+    }
+    return <li key={key}>{error.message}</li>;
+  });
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FormField
-            control={form.control}
-            name="content.reportDate"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date of Problem</FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="content.reportTime"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Time of Problem</FormLabel>
-                <FormControl>
-                  <Input type="time" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="content.reportedBy"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Reported By</FormLabel>
-                <FormControl>
-                  <Input {...field} disabled />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+        {formErrors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <ul className="list-disc pl-4">
+                {formErrors}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
+        <FormField
+          control={form.control}
+          name="content.reportDate"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Date of Problem</FormLabel>
+              <FormControl>
+                <Input type="date" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="content.reportTime"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Time of Problem</FormLabel>
+              <FormControl>
+                <Input type="time" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="content.reportedBy"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Reported By</FormLabel>
+              <FormControl>
+                <Input {...field} disabled />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name="content.carwashType"
@@ -204,7 +236,6 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="content.problemType"
@@ -226,7 +257,6 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         <FormField
           control={form.control}
           name="content.problemDescription"
@@ -247,7 +277,6 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
@@ -269,7 +298,6 @@ export default function RewashForm() {
               </FormItem>
             )}
           />
-
           <FormField
             control={form.control}
             name="content.purchaseDate"
@@ -284,7 +312,6 @@ export default function RewashForm() {
             )}
           />
         </div>
-
         <FormField
           control={form.control}
           name="content.receiptValidated"
@@ -315,7 +342,6 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
@@ -330,7 +356,6 @@ export default function RewashForm() {
               </FormItem>
             )}
           />
-
           <FormField
             control={form.control}
             name="content.customerContact"
@@ -348,7 +373,6 @@ export default function RewashForm() {
             )}
           />
         </div>
-
         <FormField
           control={form.control}
           name="content.carwashCodeNeeded"
@@ -375,7 +399,6 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         {form.watch("content.carwashCodeNeeded") && (
           <>
             <FormField
@@ -398,7 +421,6 @@ export default function RewashForm() {
                 </FormItem>
               )}
             />
-
             {form.watch("content.carwashCodeType") && (
               <FormField
                 control={form.control}
@@ -425,7 +447,6 @@ export default function RewashForm() {
             )}
           </>
         )}
-
         <FormField
           control={form.control}
           name="images"
@@ -448,9 +469,15 @@ export default function RewashForm() {
             </FormItem>
           )}
         />
-
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Submitting..." : "Submit Report"}
+          {mutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Submitting...
+            </>
+          ) : (
+            "Submit Report"
+          )}
         </Button>
       </form>
     </Form>

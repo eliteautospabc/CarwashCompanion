@@ -71,7 +71,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
-      const content = JSON.parse(req.body.content);
+      // Parse and validate the content
+      let content;
+      try {
+        content = JSON.parse(req.body.content);
+      } catch (e) {
+        throw new Error("Invalid report content format");
+      }
+
       const userId = parseInt(req.body.userId);
       const type = req.body.type;
       const status = req.body.status;
@@ -87,25 +94,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error("Report type is required");
       }
 
-      // Validate content fields
-      if (!content.carwashType) {
-        throw new Error("Carwash type is required");
-      }
-      if (!content.problemType) {
-        throw new Error("Problem type is required");
-      }
-      if (!content.customerName) {
-        throw new Error("Customer name is required");
-      }
-      if (!content.customerContact) {
-        throw new Error("Customer contact information is required");
+      // Check mandatory content fields
+      const requiredFields = [
+        'carwashType',
+        'problemType',
+        'customerName',
+        'customerContact'
+      ];
+
+      for (const field of requiredFields) {
+        if (!content[field]) {
+          throw new Error(`${field.replace(/([A-Z])/g, ' $1').toLowerCase()} is required`);
+        }
       }
 
+      // Process images if any
       const images = (req.files as Express.Multer.File[])?.map(file => ({
         data: file.buffer.toString('base64'),
         mimeType: file.mimetype
       })) || [];
 
+      // Create the report
       const report = await storage.createReport({
         type,
         userId,

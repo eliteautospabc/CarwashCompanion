@@ -63,8 +63,18 @@ export default function RewashForm() {
       const formData = new FormData();
       formData.append('type', data.type);
       formData.append('userId', String(data.userId));
-      formData.append('content', JSON.stringify(data.content));
-      formData.append('status', data.status);
+      formData.append('status', data.status || "pending");
+
+      // Ensure all content fields are strings before stringifying
+      const contentToSend = {
+        ...data.content,
+        carwashCodeNeeded: Boolean(data.content.carwashCodeNeeded),
+        reportDate: String(data.content.reportDate),
+        reportTime: String(data.content.reportTime),
+        purchaseDate: String(data.content.purchaseDate)
+      };
+
+      formData.append('content', JSON.stringify(contentToSend));
 
       if (data.images?.length) {
         Array.from(data.images).forEach(file => {
@@ -118,7 +128,7 @@ export default function RewashForm() {
   // Show all form errors in a list at the top
   const formErrors = Object.entries(form.formState.errors).map(([key, error]) => {
     if (key === 'content') {
-      return Object.entries(error).map(([contentKey, contentError]) => (
+      return Object.entries(error as Record<string, { message?: string }>).map(([contentKey, contentError]) => (
         <li key={`content.${contentKey}`}>{contentError?.message}</li>
       ));
     }
@@ -138,7 +148,6 @@ export default function RewashForm() {
             </AlertDescription>
           </Alert>
         )}
-
         <FormField
           control={form.control}
           name="content.reportDate"

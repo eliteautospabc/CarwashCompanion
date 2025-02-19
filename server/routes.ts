@@ -71,10 +71,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
+      // Parse and validate the content
       let content;
       try {
         content = JSON.parse(req.body.content);
       } catch (e) {
+        console.error('Content parsing error:', e, 'Raw content:', req.body.content);
         return res.status(400).json({
           message: "Invalid report content format"
         });
@@ -82,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const userId = parseInt(req.body.userId);
       const type = req.body.type;
-      const status = req.body.status;
+      const status = req.body.status || "pending";
 
       if (!content || !userId || !type) {
         return res.status(400).json({
@@ -102,7 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         content,
         images,
-        status: status || "pending",
+        status,
         dateTime: new Date(),
         temperature: null
       });

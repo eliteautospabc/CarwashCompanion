@@ -37,10 +37,31 @@ export const rewashReportContentSchema = z.object({
   ]).optional(),
 });
 
+export const selfServeReportContentSchema = z.object({
+  serviceType: z.enum(["self-serve", "vacuum", "electric-charger"]),
+  stallNumber: z.string(),
+  description: z.string(),
+  shutdown: z.boolean(),
+  moneyLost: z.boolean(),
+  customerName: z.string().optional(),
+  customerContact: z.string().optional(),
+  moneyAmount: z.number().optional(),
+  carwashCodeNeeded: z.boolean().optional(),
+  carwashCode: z.string().optional(),
+  carwashCodeType: z.enum([
+    "Ultimate Carwash Code",
+    "Deluxe Carwash Code",
+    "Basic Carwash Code"
+  ]).optional(),
+  reportedBy: z.string(),
+  reportDate: z.string(),
+  reportTime: z.string(),
+});
+
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
   type: text("type", {
-    enum: ["rewash", "problems", "self-serve", "repairs"]
+    enum: ["rewash", "self-serve", "repairs"]
   }).notNull(),
   userId: integer("user_id").notNull(),
   dateTime: timestamp("date_time").notNull().defaultNow(),
@@ -91,35 +112,16 @@ export const insertUserSchema = createInsertSchema(users);
 export const insertReportSchema = createInsertSchema(reports).extend({
   dateTime: z.string().or(z.date()),
   images: z.array(z.any()),
-  content: z.object({
-    carwashType: z.enum(["TouchLess", "Feather-Touch"]),
-    problemType: z.enum([
-      "Car did not come clean",
-      "Malfunction in carwash",
-      "Previous carwash issue",
-      "Other"
-    ]),
-    problemDescription: z.string(),
-    carwashPurchased: z.enum([
-      "Ultimate Carwash",
-      "Deluxe Carwash",
-      "Basic Carwash"
-    ]),
-    purchaseDate: z.string(),
-    receiptValidated: z.enum(["Yes", "No", "Not Applicable"]),
-    customerName: z.string(),
-    customerContact: z.string(),
-    carwashCodeNeeded: z.boolean(),
-    carwashCode: z.string().optional(),
-    carwashCodeType: z.enum([
-      "Ultimate Carwash Code",
-      "Deluxe Carwash Code",
-      "Basic Carwash Code"
-    ]).optional(),
-    reportedBy: z.string(),
-    reportDate: z.string(),
-    reportTime: z.string(),
-  }).strict(),
+  content: z.discriminatedUnion("type", [
+    z.object({
+      type: z.literal("rewash"),
+      ...rewashReportContentSchema.shape
+    }),
+    z.object({
+      type: z.literal("self-serve"),
+      ...selfServeReportContentSchema.shape
+    })
+  ])
 });
 export const insertTaskSchema = createInsertSchema(maintenanceTasks);
 export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
@@ -137,3 +139,4 @@ export type CarwashCode = typeof carwashCodes.$inferSelect;
 export type InsertCarwashCode = z.infer<typeof insertCarwashCodeSchema>;
 export type RewashReportContent = z.infer<typeof rewashReportContentSchema>;
 export type BulkCodeInsert = z.infer<typeof bulkCodeInsertSchema>;
+export type SelfServeReportContent = z.infer<typeof selfServeReportContentSchema>;

@@ -10,6 +10,8 @@ import ReportsDashboard from "@/components/reports/reports-dashboard";
 import UserManagement from "@/components/users/user-management";
 import CodeManagement from "@/components/codes/code-management";
 import RewashForm from "@/components/reports/rewash-form";
+import SelfServeForm from "@/components/reports/self-serve-form";
+import RepairsForm from "@/components/reports/repairs-form";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
@@ -37,6 +39,22 @@ function Router() {
         component={() => (
           <AppLayout>
             <RewashForm />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/reports/self-serve" 
+        component={() => (
+          <AppLayout>
+            <SelfServeForm />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/reports/repairs" 
+        component={() => (
+          <AppLayout>
+            <RepairsForm />
           </AppLayout>
         )} 
       />

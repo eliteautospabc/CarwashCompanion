@@ -49,7 +49,7 @@ export default function SelfServeForm() {
         moneyLost: false,
         customerName: "",
         customerContact: "",
-        moneyAmount: 0,
+        moneyAmount: undefined,
         carwashCodeNeeded: false,
         carwashCode: undefined,
         carwashCodeType: undefined,
@@ -339,7 +339,7 @@ export default function SelfServeForm() {
               name="content.moneyAmount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount of Money Lost</FormLabel>
+                  <FormLabel>Amount $ Refunded to Customer</FormLabel>
                   <FormControl>
                     <div className="relative">
                       <span className="absolute left-3 top-2">$</span>
@@ -361,7 +361,7 @@ export default function SelfServeForm() {
           </div>
         )}
 
-        {serviceType === "self-serve" && (
+        {serviceType === "self-serve" && moneyLost === false && (
           <FormField
             control={form.control}
             name="content.carwashCodeNeeded"

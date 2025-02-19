@@ -16,24 +16,7 @@ import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 
-const validationSchema = insertReportSchema.extend({
-  content: z.object({
-    carwashType: z.string({ required_error: "Please select a carwash type" }),
-    problemType: z.string({ required_error: "Please select the type of problem" }),
-    problemDescription: z.string().min(1, "Please describe the problem"),
-    carwashPurchased: z.string({ required_error: "Please select the carwash package purchased" }),
-    purchaseDate: z.string({ required_error: "Please select the purchase date" }),
-    receiptValidated: z.string({ required_error: "Please indicate if receipt was validated" }),
-    customerName: z.string().min(1, "Customer name is required"),
-    customerContact: z.string().min(1, "Customer contact information is required"),
-    carwashCodeNeeded: z.boolean(),
-    carwashCode: z.string().optional(),
-    carwashCodeType: z.string().optional(),
-    reportedBy: z.string(),
-    reportDate: z.string(),
-    reportTime: z.string(),
-  }),
-});
+const validationSchema = insertReportSchema;
 
 export default function RewashForm() {
   const { toast } = useToast();
@@ -44,7 +27,7 @@ export default function RewashForm() {
   const currentDate = format(new Date(), "yyyy-MM-dd");
   const currentTime = format(new Date(), "HH:mm");
 
-  const form = useForm<InsertReport>({
+  const form = useForm<z.infer<typeof validationSchema>>({
     resolver: zodResolver(validationSchema),
     defaultValues: {
       type: "rewash",
@@ -65,14 +48,14 @@ export default function RewashForm() {
         reportedBy: user?.username || "",
         reportDate: currentDate,
         reportTime: currentTime,
-      } as RewashReportContent,
+      },
       images: [],
       status: "pending"
     }
   });
 
   const mutation = useMutation({
-    mutationFn: async (data: InsertReport) => {
+    mutationFn: async (data: z.infer<typeof validationSchema>) => {
       if (!data.userId) {
         throw new Error("Please log in to submit reports");
       }
@@ -84,13 +67,12 @@ export default function RewashForm() {
       formData.append('status', data.status);
 
       if (data.images?.length) {
-        Array.from(data.images).forEach((file, index) => {
-          formData.append(`images`, file);
+        Array.from(data.images).forEach(file => {
+          formData.append('images', file);
         });
       }
 
       const response = await apiRequest("POST", "/api/reports", formData);
-
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to submit report");
@@ -104,34 +86,13 @@ export default function RewashForm() {
         title: "Success",
         description: "Report has been sent",
       });
-      // Reset form but keep default values
-      form.reset({
-        type: "rewash",
-        userId: user?.id,
-        dateTime: new Date().toISOString(),
-        content: {
-          carwashType: "TouchLess",
-          problemType: "Car did not come clean",
-          problemDescription: "",
-          carwashPurchased: "Ultimate Carwash",
-          purchaseDate: currentDate,
-          receiptValidated: "Not Applicable",
-          customerName: "",
-          customerContact: "",
-          carwashCodeNeeded: false,
-          carwashCode: undefined,
-          carwashCodeType: undefined,
-          reportedBy: user?.username || "",
-          reportDate: currentDate,
-          reportTime: currentTime,
-        } as RewashReportContent,
-        images: [],
-        status: "pending"
-      });
+
+      // Reset form with initial values
+      const initialValues = form.formState.defaultValues;
+      form.reset(initialValues);
     },
     onError: (error: Error) => {
       console.error('Form validation errors:', form.formState.errors);
-
       toast({
         title: "Error",
         description: error.message || "Please check all required fields",

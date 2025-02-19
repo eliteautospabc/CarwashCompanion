@@ -86,10 +86,41 @@ export const bulkCodeInsertSchema = z.object({
   expiresAt: z.string(),
 });
 
-
 // Create insert schemas
 export const insertUserSchema = createInsertSchema(users);
-export const insertReportSchema = createInsertSchema(reports);
+export const insertReportSchema = createInsertSchema(reports).extend({
+  dateTime: z.string().or(z.date()),
+  images: z.array(z.any()),
+  content: z.object({
+    carwashType: z.enum(["TouchLess", "Feather-Touch"]),
+    problemType: z.enum([
+      "Car did not come clean",
+      "Malfunction in carwash",
+      "Previous carwash issue",
+      "Other"
+    ]),
+    problemDescription: z.string(),
+    carwashPurchased: z.enum([
+      "Ultimate Carwash",
+      "Deluxe Carwash",
+      "Basic Carwash"
+    ]),
+    purchaseDate: z.string(),
+    receiptValidated: z.enum(["Yes", "No", "Not Applicable"]),
+    customerName: z.string(),
+    customerContact: z.string(),
+    carwashCodeNeeded: z.boolean(),
+    carwashCode: z.string().optional(),
+    carwashCodeType: z.enum([
+      "Ultimate Carwash Code",
+      "Deluxe Carwash Code",
+      "Basic Carwash Code"
+    ]).optional(),
+    reportedBy: z.string(),
+    reportDate: z.string(),
+    reportTime: z.string(),
+  }).strict(),
+});
 export const insertTaskSchema = createInsertSchema(maintenanceTasks);
 export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
   expiresAt: z.string(),

@@ -71,48 +71,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
-      // Parse and validate the content
       let content;
       try {
         content = JSON.parse(req.body.content);
       } catch (e) {
-        throw new Error("Invalid report content format");
+        return res.status(400).json({
+          message: "Invalid report content format"
+        });
       }
 
       const userId = parseInt(req.body.userId);
       const type = req.body.type;
       const status = req.body.status;
 
-      // Validate required fields
-      if (!content) {
-        throw new Error("Report content is required");
-      }
-      if (!userId) {
-        throw new Error("User ID is required");
-      }
-      if (!type) {
-        throw new Error("Report type is required");
-      }
-
-      // Check mandatory content fields
-      const requiredFields = [
-        'carwashType',
-        'problemType',
-        'customerName',
-        'customerContact'
-      ];
-
-      for (const field of requiredFields) {
-        if (!content[field]) {
-          throw new Error(`${field.replace(/([A-Z])/g, ' $1').toLowerCase()} is required`);
-        }
+      if (!content || !userId || !type) {
+        return res.status(400).json({
+          message: "Missing required fields"
+        });
       }
 
       // Process images if any
-      const images = (req.files as Express.Multer.File[])?.map(file => ({
+      const images = (req.files as Express.Multer.File[] || []).map(file => ({
         data: file.buffer.toString('base64'),
         mimeType: file.mimetype
-      })) || [];
+      }));
 
       // Create the report
       const report = await storage.createReport({
@@ -121,7 +103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content,
         images,
         status: status || "pending",
-        dateTime: new Date().toISOString()
+        dateTime: new Date(),
+        temperature: null
       });
 
       res.status(201).json(report);

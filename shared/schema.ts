@@ -71,7 +71,7 @@ export const repairsReportContentSchema = z.object({
     "electric-charger",
     "other"
   ]),
-  stallNumber: z.string().optional(),
+  stallNumbers: z.array(z.string()).optional(),
   description: z.string().min(1, "Description is required"),
   priority: z.enum(["high", "medium", "low"]),
   shutdown: z.boolean(),

@@ -24,6 +24,7 @@ import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function RepairsForm() {
   const { toast } = useToast();
@@ -42,7 +43,7 @@ export default function RepairsForm() {
       content: {
         type: "repairs",
         itemType: "",
-        stallNumber: "",
+        stallNumbers: [],
         description: "",
         priority: "medium",
         shutdown: false,
@@ -267,29 +268,34 @@ export default function RepairsForm() {
         {(itemType === "self-serve" || itemType === "vacuum" || itemType === "electric-charger") && (
           <FormField
             control={form.control}
-            name="content.stallNumber"
+            name="content.stallNumbers"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Stall Number</FormLabel>
-                <FormControl>
-                  <RadioGroup
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                    className="grid grid-cols-3 gap-4"
-                  >
-                    {getStallOptions(itemType).map((num) => (
-                      <div key={num} className="flex items-center space-x-2">
-                        <RadioGroupItem value={num.toString()} id={`stall-${num}`} />
-                        <label
-                          htmlFor={`stall-${num}`}
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                        >
-                          Stall {num}
-                        </label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </FormControl>
+                <FormLabel>Stall Numbers (Select all that apply)</FormLabel>
+                <div className="grid grid-cols-3 gap-4">
+                  {getStallOptions(itemType).map((num) => (
+                    <div key={num} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`stall-${num}`}
+                        checked={field.value?.includes(num.toString())}
+                        onCheckedChange={(checked) => {
+                          const currentValue = field.value || [];
+                          const numStr = num.toString();
+                          const newValue = checked
+                            ? [...currentValue, numStr]
+                            : currentValue.filter(v => v !== numStr);
+                          field.onChange(newValue);
+                        }}
+                      />
+                      <label
+                        htmlFor={`stall-${num}`}
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Stall {num}
+                      </label>
+                    </div>
+                  ))}
+                </div>
                 <FormMessage />
               </FormItem>
             )}

@@ -120,6 +120,12 @@ export const insertReportSchema = createInsertSchema(reports).extend({
     z.object({
       type: z.literal("self-serve"),
       ...selfServeReportContentSchema.shape
+    }),
+    z.object({
+      type: z.literal("repairs"),
+      description: z.string(),
+      itemType: z.string(),
+      stallNumber: z.string().optional()
     })
   ])
 });

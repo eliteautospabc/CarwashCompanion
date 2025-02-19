@@ -55,18 +55,21 @@ export default function RewashForm() {
       formData.append('userId', String(user?.id));
       formData.append('content', JSON.stringify(data.content));
 
-      if (data.images) {
-        Array.from(data.images).forEach((file, index) => {
-          formData.append(`images`, file);
+      if (data.images?.length) {
+        Array.from(data.images).forEach((file) => {
+          formData.append('images', file);
         });
       }
 
-      const res = await fetch('/api/reports', {
-        method: 'POST',
-        body: formData
+      const res = await apiRequest("POST", "/api/reports", formData, {
+        // Remove default JSON content-type to let browser set correct multipart boundary
+        headers: {}
       });
 
-      if (!res.ok) throw new Error('Failed to submit report');
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || 'Failed to submit report');
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -77,7 +80,7 @@ export default function RewashForm() {
       });
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message,

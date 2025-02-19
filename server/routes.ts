@@ -3,7 +3,24 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertReportSchema, insertTaskSchema, insertCarwashCodeSchema } from "@shared/schema";
+import multer from 'multer';
+import { insertReportSchema } from "@shared/schema";
+
+// Configure multer for handling file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+    files: 10 // Maximum 10 files
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
@@ -50,14 +67,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reports
-  app.post("/api/reports", async (req, res) => {
+  app.post("/api/reports", upload.array('images'), async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const report = await storage.createReport({
-      ...req.body,
-      userId: req.user.id,
-    });
-    res.status(201).json(report);
+    try {
+      const content = JSON.parse(req.body.content);
+      const images = (req.files as Express.Multer.File[])?.map(file => ({
+        data: file.buffer,
+        mimeType: file.mimetype
+      })) || [];
+
+      const report = await storage.createReport({
+        type: req.body.type,
+        userId: parseInt(req.body.userId),
+        content,
+        images
+      });
+
+      res.status(201).json(report);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to create report"
+      });
+    }
   });
 
   app.get("/api/reports", async (req, res) => {

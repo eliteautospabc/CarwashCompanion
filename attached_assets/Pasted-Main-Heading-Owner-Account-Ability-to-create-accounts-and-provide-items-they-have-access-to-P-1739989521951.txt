@@ -1,0 +1,100 @@
+Main Heading:	Owner Account
+•	Ability to create accounts and provide items they have access to
+	Password protected
+	Ability to make reports and have access to all categories
+	Daily reports 
+o	Store reports under the following categories with all information entered by User
+o	Show full words below in heading
+•	Re-Wash
+•	Automatic Maintenance
+•	Self-Serve Maintenance
+•	Site Maintenance 
+	Should be able to view reports live when entered by User
+	Reports to be stored for 90 days
+	Be able to search by filter by heading and date
+	Be able to download and print into PDF and Excel format
+	Have clickable boxes with ‘Completed’ and ‘Follow-up’
+	Have option to have report individual reports “Unread”
+	All Report should have current temperature when report was taken for 9215 120 Street, Delta, BC, Canada on each submission
+
+
+Main Heading:	Owner Code Database
+•	Create ‘Owner Code Database’ with the following headings
+o	Ultimate Carwash Code
+o	Deluxe Carwash Code
+o	Basic Carwash Code
+•	The headings will have 2 sub-headings
+o	Active Codes
+o	Used Codes
+
+
+
+Ultimate	Deluxe	Basic
+
+Active Codes	Expiry
+	Active Codes	Expiry	Active Codes	Expiry
+11111
+11112
+11113
+11114
+11115
+11116
+
+
+	DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY	22221
+22222
+22223
+22224
+22225
+22226
+	DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY	33331
+33332
+33333
+33334
+33335
+33336
+	DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+Ultimate	Deluxe	Basic
+
+Used Codes	Date Used	Used Codes	Date Used	Used Codes	Date Used
+
+11119
+11118
+11117	DD/MM/YY
+DD/MM/YY
+DD/MM/YY	22229
+22228
+22227	DD/MM/YY
+DD/MM/YY
+DD/MM/YY	33339
+33338
+33337
+	DD/MM/YY
+DD/MM/YY
+DD/MM/YY
+
+•	Each separate heading should be able to hold twenty 5 digit codes that the owner can manually input into the database with expiry date
+•	Allow to add multiple codes at one time with same expiry date. 
+o	Able to add any number of codes
+o	Able to edit or delete codes and expiry date
+o	Have expiring codes at top of active code list columns
+•	When ‘Carwash Code Needed?’ from any of the pages-  complete the following items
+o	User can scroll the active code available to them (Excluding used codes)  Based on type of code picked: (‘Ultimate Carwash Code’, ‘Deluxe Carwash Code’ or ‘Basic Carwash Code’)
+o	Once report has been submitted
+	The picked code will be moved to the ‘Used Codes’ headings under the correct heading with a date and time stamped when report was submitted.
+	Used Codes will be deleted from database manually by owner

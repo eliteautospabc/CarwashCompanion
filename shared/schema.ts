@@ -39,24 +39,24 @@ export const rewashReportContentSchema = z.object({
 
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
-  type: text("type", { 
-    enum: ["rewash", "problems", "self-serve", "repairs"] 
+  type: text("type", {
+    enum: ["rewash", "problems", "self-serve", "repairs"]
   }).notNull(),
   userId: integer("user_id").notNull(),
   dateTime: timestamp("date_time").notNull().defaultNow(),
   content: jsonb("content").notNull(),
   images: text("images").array(),
   temperature: integer("temperature"),
-  status: text("status", { 
-    enum: ["pending", "completed"] 
+  status: text("status", {
+    enum: ["pending", "completed"]
   }).notNull().default("pending"),
 });
 
 export const maintenanceTasks = pgTable("maintenance_tasks", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  frequency: text("frequency", { 
-    enum: ["daily", "weekly", "monthly"] 
+  frequency: text("frequency", {
+    enum: ["daily", "weekly", "monthly"]
   }).notNull(),
   weatherDependency: text("weather_dependency", {
     enum: ["rainy", "not_rainy", "anytime"]
@@ -74,14 +74,26 @@ export const carwashCodes = pgTable("carwash_codes", {
     enum: ["active", "used", "archived"]
   }).notNull().default("active"),
   usedAt: timestamp("used_at"),
-  expiresAt: timestamp("expires_at"),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedByReportId: integer("used_by_report_id"),
+  batchId: text("batch_id"),
 });
+
+// Add new schema for bulk code creation
+export const bulkCodeInsertSchema = z.object({
+  codes: z.array(z.string().length(5)),
+  type: z.enum(["ultimate", "deluxe", "basic"]),
+  expiresAt: z.string(),
+});
+
 
 // Create insert schemas
 export const insertUserSchema = createInsertSchema(users);
 export const insertReportSchema = createInsertSchema(reports);
 export const insertTaskSchema = createInsertSchema(maintenanceTasks);
-export const insertCodeSchema = createInsertSchema(carwashCodes);
+export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
+  expiresAt: z.string(),
+});
 
 // Export types
 export type User = typeof users.$inferSelect;
@@ -91,5 +103,6 @@ export type InsertReport = z.infer<typeof insertReportSchema>;
 export type MaintenanceTask = typeof maintenanceTasks.$inferSelect;
 export type InsertMaintenanceTask = z.infer<typeof insertTaskSchema>;
 export type CarwashCode = typeof carwashCodes.$inferSelect;
-export type InsertCarwashCode = z.infer<typeof insertCodeSchema>;
+export type InsertCarwashCode = z.infer<typeof insertCarwashCodeSchema>;
 export type RewashReportContent = z.infer<typeof rewashReportContentSchema>;
+export type BulkCodeInsert = z.infer<typeof bulkCodeInsertSchema>;

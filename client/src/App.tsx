@@ -5,14 +5,50 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
-import HomePage from "@/pages/home-page";
+import { AppLayout } from "@/components/layout/app-layout";
+import ReportsDashboard from "@/components/reports/reports-dashboard";
+import UserManagement from "@/components/users/user-management";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
   return (
     <Switch>
-      <ProtectedRoute path="/" component={HomePage} />
       <Route path="/auth" component={AuthPage} />
+      <ProtectedRoute 
+        path="/" 
+        component={() => (
+          <AppLayout>
+            <ReportsDashboard />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/reports" 
+        component={() => (
+          <AppLayout>
+            <ReportsDashboard />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/users" 
+        component={() => (
+          <AppLayout>
+            <UserManagement />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/submit-report" 
+        component={() => (
+          <AppLayout>
+            <div className="space-y-6">
+              <h1 className="text-2xl font-bold">Submit Report</h1>
+              {/* Report submission forms will be added here */}
+            </div>
+          </AppLayout>
+        )} 
+      />
       <Route component={NotFound} />
     </Switch>
   );

@@ -115,7 +115,10 @@ export const insertReportSchema = createInsertSchema(reports).extend({
   content: z.discriminatedUnion("type", [
     z.object({
       type: z.literal("rewash"),
-      ...rewashReportContentSchema.shape
+      ...rewashReportContentSchema.shape,
+      reportedBy: z.string(),
+      reportDate: z.string(),
+      reportTime: z.string(),
     }),
     z.object({
       type: z.literal("self-serve"),

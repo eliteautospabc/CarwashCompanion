@@ -116,6 +116,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         temperature: null
       });
 
+      // If a carwash code was used, mark it as used
+      if (content.carwashCodeNeeded && content.carwashCode) {
+        // Find the code
+        const codes = await storage.getCodes();
+        const code = codes.find(c => c.code === content.carwashCode && c.status === "active");
+
+        if (code) {
+          // Update the code status to used and set the usedAt timestamp
+          await storage.updateCode(code.id, {
+            status: "used",
+            usedAt: dateTime,
+            usedByReportId: report.id
+          });
+        }
+      }
+
       res.status(201).json(report);
     } catch (error: any) {
       console.error('Report creation error:', error);

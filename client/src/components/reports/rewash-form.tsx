@@ -106,7 +106,10 @@ export default function RewashForm() {
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate both reports and codes queries to refresh the data
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/codes"] });
+
       toast({
         title: "Success",
         description: "Report has been sent",

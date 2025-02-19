@@ -28,7 +28,7 @@ export const rewashReportContentSchema = z.object({
   receiptValidated: z.enum(["Yes", "No", "Not Applicable"]),
   customerName: z.string(),
   customerContact: z.string(),
-  carwashCodeNeeded: z.enum(["Yes", "No"]),
+  carwashCodeNeeded: z.boolean(),
   carwashCode: z.string().optional(),
   carwashCodeType: z.enum([
     "Ultimate Carwash Code",
@@ -36,47 +36,6 @@ export const rewashReportContentSchema = z.object({
     "Basic Carwash Code"
   ]).optional(),
 });
-
-// Define other report content schemas
-export const problemsReportContentSchema = z.object({
-  carwash: z.string(),
-  description: z.string(),
-  shutdown: z.boolean(),
-  fullCarwash: z.boolean(),
-  customerName: z.string(),
-  customerPhone: z.string(),
-  customerEmail: z.string(),
-  needsCode: z.boolean(),
-  codeType: z.string(),
-});
-
-export const selfServeReportContentSchema = z.object({
-  serviceType: z.string(),
-  stallNumber: z.string(),
-  description: z.string(),
-  shutdown: z.boolean(),
-  moneyLost: z.boolean(),
-  customerName: z.string(),
-  customerPhone: z.string(),
-  customerEmail: z.string(),
-  moneyAmount: z.number(),
-  needsCode: z.boolean(),
-  codeType: z.string(),
-});
-
-export const repairsReportContentSchema = z.object({
-  itemType: z.string(),
-  stallNumber: z.string().optional(),
-  description: z.string(),
-});
-
-// Define the report content discriminated union
-export const reportContentSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('rewash'), content: rewashReportContentSchema }),
-  z.object({ type: z.literal('problems'), content: problemsReportContentSchema }),
-  z.object({ type: z.literal('self-serve'), content: selfServeReportContentSchema }),
-  z.object({ type: z.literal('repairs'), content: repairsReportContentSchema }),
-]);
 
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
@@ -120,14 +79,7 @@ export const carwashCodes = pgTable("carwash_codes", {
 
 // Create insert schemas
 export const insertUserSchema = createInsertSchema(users);
-export const insertReportSchema = createInsertSchema(reports).extend({
-  content: z.union([
-    rewashReportContentSchema,
-    problemsReportContentSchema,
-    selfServeReportContentSchema,
-    repairsReportContentSchema
-  ])
-});
+export const insertReportSchema = createInsertSchema(reports);
 export const insertTaskSchema = createInsertSchema(maintenanceTasks);
 export const insertCodeSchema = createInsertSchema(carwashCodes);
 
@@ -141,4 +93,3 @@ export type InsertMaintenanceTask = z.infer<typeof insertTaskSchema>;
 export type CarwashCode = typeof carwashCodes.$inferSelect;
 export type InsertCarwashCode = z.infer<typeof insertCodeSchema>;
 export type RewashReportContent = z.infer<typeof rewashReportContentSchema>;
-export type ReportContent = z.infer<typeof reportContentSchema>;

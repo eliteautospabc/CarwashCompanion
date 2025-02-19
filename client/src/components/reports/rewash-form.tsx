@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertReportSchema, type InsertReport } from "@shared/schema";
+import { insertReportSchema, type InsertReport, type RewashReportContent } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -27,7 +27,6 @@ export default function RewashForm() {
   const { user } = useAuth();
 
   const currentDate = format(new Date(), "yyyy-MM-dd");
-  const currentTime = format(new Date(), "HH:mm");
 
   const form = useForm<InsertReport>({
     resolver: zodResolver(insertReportSchema),
@@ -35,8 +34,6 @@ export default function RewashForm() {
       type: "rewash",
       userId: user?.id,
       content: {
-        dateTime: `${currentDate}T${currentTime}`,
-        reportedBy: user?.username,
         carwashType: undefined,
         problemType: undefined,
         problemDescription: "",
@@ -45,32 +42,18 @@ export default function RewashForm() {
         receiptValidated: "Not Applicable",
         customerName: "",
         customerContact: "",
-        carwashCodeNeeded: "No",
+        carwashCodeNeeded: false,
         carwashCode: undefined,
         carwashCodeType: undefined,
-      }
+      } as RewashReportContent
     }
   });
 
   const mutation = useMutation({
     mutationFn: async (data: InsertReport) => {
-      const formData = new FormData();
-      formData.append('data', JSON.stringify({
+      const res = await apiRequest("POST", "/api/reports", {
         ...data,
-        userId: user?.id
-      }));
-
-      // Handle image uploads
-      if (data.images?.length) {
-        Array.from(data.images).forEach((file, index) => {
-          formData.append(`image${index}`, file);
-        });
-      }
-
-      const res = await apiRequest("POST", "/api/reports", formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+        userId: user?.id,
       });
       return res.json();
     },
@@ -94,36 +77,6 @@ export default function RewashForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FormField
-            control={form.control}
-            name="content.dateTime"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date and Time of Problem</FormLabel>
-                <FormControl>
-                  <Input type="datetime-local" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="content.reportedBy"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Reported By</FormLabel>
-                <FormControl>
-                  <Input {...field} disabled />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
         <FormField
           control={form.control}
           name="content.carwashType"
@@ -291,21 +244,28 @@ export default function RewashForm() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Carwash Code Needed?</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select yes or no" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Yes">Yes</SelectItem>
-                  <SelectItem value="No">No</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={(value) => field.onChange(value === "Yes")}
+                  defaultValue={field.value ? "Yes" : "No"}
+                  className="flex space-x-4"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="Yes" id="code-yes" />
+                    <label htmlFor="code-yes">Yes</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="No" id="code-no" />
+                    <label htmlFor="code-no">No</label>
+                  </div>
+                </RadioGroup>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {form.watch("content.carwashCodeNeeded") === "Yes" && (
+        {form.watch("content.carwashCodeNeeded") && (
           <FormField
             control={form.control}
             name="content.carwashCodeType"

@@ -12,6 +12,27 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
+import { z } from "zod";
+
+// Extend the schema to add custom validation messages
+const validationSchema = insertReportSchema.extend({
+  content: z.object({
+    carwashType: z.string({ required_error: "Please select a carwash type" }),
+    problemType: z.string({ required_error: "Please select the type of problem" }),
+    problemDescription: z.string().min(1, "Please describe the problem"),
+    carwashPurchased: z.string({ required_error: "Please select the carwash package purchased" }),
+    purchaseDate: z.string({ required_error: "Please select the purchase date" }),
+    receiptValidated: z.string({ required_error: "Please indicate if receipt was validated" }),
+    customerName: z.string().min(1, "Customer name is required"),
+    customerContact: z.string().min(1, "Customer contact information is required"),
+    carwashCodeNeeded: z.boolean(),
+    carwashCode: z.string().optional(),
+    carwashCodeType: z.string().optional(),
+    reportedBy: z.string(),
+    reportDate: z.string(),
+    reportTime: z.string(),
+  }),
+});
 
 export default function RewashForm() {
   const { toast } = useToast();
@@ -23,7 +44,7 @@ export default function RewashForm() {
   const currentTime = format(new Date(), "HH:mm");
 
   const form = useForm<InsertReport>({
-    resolver: zodResolver(insertReportSchema),
+    resolver: zodResolver(validationSchema),
     defaultValues: {
       type: "rewash",
       userId: user?.id,
@@ -52,6 +73,10 @@ export default function RewashForm() {
   const mutation = useMutation({
     mutationFn: async (data: InsertReport) => {
       try {
+        if (!data.userId) {
+          throw new Error("User ID is required");
+        }
+
         const formData = new FormData();
         formData.append('type', data.type);
         formData.append('userId', String(data.userId));
@@ -87,9 +112,14 @@ export default function RewashForm() {
       form.reset(form.getValues()); // Preserve default values
     },
     onError: (error: Error) => {
+      // Log form validation errors
+      if (Object.keys(form.formState.errors).length > 0) {
+        console.error('Form validation errors:', form.formState.errors);
+      }
+
       toast({
         title: "Error",
-        description: error.message || "Failed to submit report",
+        description: error.message || "Failed to submit report. Please check all required fields.",
         variant: "destructive",
       });
     },

@@ -73,9 +73,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const content = JSON.parse(req.body.content);
       const userId = parseInt(req.body.userId);
+      const type = req.body.type;
+      const status = req.body.status;
 
-      if (!content || !userId) {
-        throw new Error("Missing required fields");
+      // Validate required fields
+      if (!content) {
+        throw new Error("Report content is required");
+      }
+      if (!userId) {
+        throw new Error("User ID is required");
+      }
+      if (!type) {
+        throw new Error("Report type is required");
+      }
+
+      // Validate content fields
+      if (!content.carwashType) {
+        throw new Error("Carwash type is required");
+      }
+      if (!content.problemType) {
+        throw new Error("Problem type is required");
+      }
+      if (!content.customerName) {
+        throw new Error("Customer name is required");
+      }
+      if (!content.customerContact) {
+        throw new Error("Customer contact information is required");
       }
 
       const images = (req.files as Express.Multer.File[])?.map(file => ({
@@ -84,11 +107,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       })) || [];
 
       const report = await storage.createReport({
-        type: req.body.type,
+        type,
         userId,
         content,
         images,
-        status: req.body.status || "pending",
+        status: status || "pending",
         dateTime: new Date().toISOString()
       });
 

@@ -304,7 +304,7 @@ export default function SelfServeForm() {
           />
         )}
 
-        {moneyLost && (
+        {moneyLost && serviceType !== "electric-charger" && (
           <div className="space-y-4">
             <FormField
               control={form.control}

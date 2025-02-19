@@ -196,48 +196,6 @@ export default function RepairsForm() {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="content.description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Describe the Problem</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Provide detailed description of what needs to be repaired..."
-                  className="min-h-[100px]"
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription className="italic">
-                Please provide specific details about the issue, when it started, and any relevant observations
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="content.priority"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Priority Level</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="high">High – Needs to be repaired now</SelectItem>
-                  <SelectItem value="medium">Medium – Needs attention soon</SelectItem>
-                  <SelectItem value="low">Low – Can be scheduled later</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
         {(itemType === "self-serve" || itemType === "vacuum" || itemType === "electric-charger") && (
           <FormField
             control={form.control}
@@ -274,6 +232,47 @@ export default function RepairsForm() {
             )}
           />
         )}
+
+        <FormField
+          control={form.control}
+          name="content.priority"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Priority Level</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="high">High – Needs to be repaired now</SelectItem>
+                  <SelectItem value="medium">Medium – Needs attention soon</SelectItem>
+                  <SelectItem value="low">Low – Can be scheduled later</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="content.description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Describe the Problem</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Provide detailed description of what needs to be repaired..."
+                  className="min-h-[100px]"
+                  {...field}
+                />
+              </FormControl>
+              <FormDescription className="italic">
+                Please provide specific details about the issue, when it started, and any relevant observations
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         {itemType !== "equipment" && (
           <FormField

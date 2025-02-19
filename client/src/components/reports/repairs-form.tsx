@@ -271,18 +271,25 @@ export default function RepairsForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Stall Number</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select stall number" />
-                  </SelectTrigger>
-                  <SelectContent>
+                <FormControl>
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className="grid grid-cols-3 gap-4"
+                  >
                     {getStallOptions(itemType).map((num) => (
-                      <SelectItem key={num} value={num.toString()}>
-                        Stall {num}
-                      </SelectItem>
+                      <div key={num} className="flex items-center space-x-2">
+                        <RadioGroupItem value={num.toString()} id={`stall-${num}`} />
+                        <label
+                          htmlFor={`stall-${num}`}
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          Stall {num}
+                        </label>
+                      </div>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </RadioGroup>
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

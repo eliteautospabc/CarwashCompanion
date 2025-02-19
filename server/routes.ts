@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertReportSchema, insertTaskSchema, insertCodeSchema } from "@shared/schema";
+import { insertReportSchema, insertTaskSchema, insertCarwashCodeSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
@@ -71,7 +71,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.sendStatus(401);
     }
 
-    const status = z.string().parse(req.body.status);
+    const statusSchema = z.enum(["pending", "completed"]);
+    const status = statusSchema.parse(req.body.status);
     await storage.updateReportStatus(parseInt(req.params.id), status);
     res.sendStatus(200);
   });
@@ -131,6 +132,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     await storage.archiveCode(parseInt(req.params.id));
     res.sendStatus(200);
+  });
+
+  // Add the logout route
+  app.post("/api/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Error logging out" });
+      }
+      res.sendStatus(200);
+    });
   });
 
   const httpServer = createServer(app);

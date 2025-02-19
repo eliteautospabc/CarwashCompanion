@@ -78,7 +78,9 @@ export default function CodeManagement() {
     const codesInput = formData.get("codes")?.toString() || "";
     const codes = codesInput.split("\n")
       .map(code => code.trim())
+      .filter(code => code.length > 0)
       .filter(code => /^\d{5}$/.test(code)); // Only allow 5-digit codes
+
     const expiresAt = formData.get("expiresAt")?.toString() || "";
 
     if (!codes.length) {
@@ -146,7 +148,7 @@ export default function CodeManagement() {
                         placeholder="11111&#10;11112&#10;11113"
                       />
                       <p className="text-sm text-muted-foreground mt-1">
-                        Maximum 20 five-digit codes
+                        Enter up to 20 five-digit codes, one per line
                       </p>
                     </div>
                     <div>
@@ -158,8 +160,8 @@ export default function CodeManagement() {
                         required
                       />
                     </div>
-                    <Button type="submit" className="w-full">
-                      Add Codes
+                    <Button type="submit" className="w-full" disabled={createCodeMutation.isPending}>
+                      {createCodeMutation.isPending ? "Adding..." : "Add Codes"}
                     </Button>
                   </form>
                 </DialogContent>

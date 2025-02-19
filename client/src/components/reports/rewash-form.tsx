@@ -29,10 +29,10 @@ export default function RewashForm() {
       userId: user?.id,
       dateTime: new Date().toISOString(),
       content: {
-        carwashType: undefined,
-        problemType: undefined,
+        carwashType: "TouchLess",
+        problemType: "Car did not come clean",
         problemDescription: "",
-        carwashPurchased: undefined,
+        carwashPurchased: "Ultimate Carwash",
         purchaseDate: currentDate,
         receiptValidated: "Not Applicable",
         customerName: "",
@@ -45,32 +45,38 @@ export default function RewashForm() {
         reportTime: currentTime,
       } as RewashReportContent,
       images: [],
+      status: "pending"
     }
   });
 
   const mutation = useMutation({
     mutationFn: async (data: InsertReport) => {
-      const formData = new FormData();
-      formData.append('type', data.type);
-      formData.append('userId', String(user?.id));
-      formData.append('content', JSON.stringify(data.content));
+      try {
+        const formData = new FormData();
+        formData.append('type', data.type);
+        formData.append('userId', String(data.userId));
+        formData.append('content', JSON.stringify(data.content));
+        formData.append('status', data.status);
 
-      if (data.images?.length) {
-        Array.from(data.images).forEach((file) => {
-          formData.append('images', file);
+        if (data.images?.length) {
+          Array.from(data.images).forEach((file) => {
+            formData.append('images', file);
+          });
+        }
+
+        const res = await apiRequest("POST", "/api/reports", formData, {
+          headers: {} // Let browser set correct multipart boundary
         });
-      }
 
-      const res = await apiRequest("POST", "/api/reports", formData, {
-        // Remove default JSON content-type to let browser set correct multipart boundary
-        headers: {}
-      });
-
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || 'Failed to submit report');
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.message || 'Failed to submit report');
+        }
+        return res.json();
+      } catch (error: any) {
+        console.error('Submission error:', error);
+        throw error;
       }
-      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
@@ -78,12 +84,12 @@ export default function RewashForm() {
         title: "Success",
         description: "Report has been sent",
       });
-      form.reset();
+      form.reset(form.getValues()); // Preserve default values
     },
     onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to submit report",
         variant: "destructive",
       });
     },

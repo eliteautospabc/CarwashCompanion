@@ -72,20 +72,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const content = JSON.parse(req.body.content);
+      const userId = parseInt(req.body.userId);
+
+      if (!content || !userId) {
+        throw new Error("Missing required fields");
+      }
+
       const images = (req.files as Express.Multer.File[])?.map(file => ({
-        data: file.buffer,
+        data: file.buffer.toString('base64'),
         mimeType: file.mimetype
       })) || [];
 
       const report = await storage.createReport({
         type: req.body.type,
-        userId: parseInt(req.body.userId),
+        userId,
         content,
-        images
+        images,
+        status: req.body.status || "pending",
+        dateTime: new Date().toISOString()
       });
 
       res.status(201).json(report);
     } catch (error: any) {
+      console.error('Report creation error:', error);
       res.status(400).json({
         message: error.message || "Failed to create report"
       });

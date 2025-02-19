@@ -38,6 +38,7 @@ export interface IStorage {
   getCodes(status?: string): Promise<CarwashCode[]>;
   useCode(id: number): Promise<void>;
   archiveCode(id: number): Promise<void>;
+  updateCode(id: number, data: Partial<Omit<CarwashCode, "id" | "code">>): Promise<void>;
 
   sessionStore: session.Store;
 }
@@ -91,9 +92,11 @@ export class DatabaseStorage implements IStorage {
     const [newReport] = await db
       .insert(reports)
       .values({
-        ...report,
-        dateTime: report.dateTime || new Date(),
+        type: report.type,
+        userId: report.userId,
+        content: report.content,
         status: report.status || "pending",
+        dateTime: new Date(report.dateTime),
         temperature: report.temperature || null,
         images: report.images || []
       })
@@ -171,6 +174,12 @@ export class DatabaseStorage implements IStorage {
   async archiveCode(id: number): Promise<void> {
     await db.update(carwashCodes)
       .set({ status: "archived" })
+      .where(eq(carwashCodes.id, id));
+  }
+
+  async updateCode(id: number, data: Partial<Omit<CarwashCode, "id" | "code">>): Promise<void> {
+    await db.update(carwashCodes)
+      .set(data)
       .where(eq(carwashCodes.id, id));
   }
 }

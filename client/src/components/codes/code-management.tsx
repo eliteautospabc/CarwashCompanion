@@ -128,7 +128,7 @@ export default function CodeManagement() {
                       <Label htmlFor={`${type.id}-expiry`}>Expiry Date</Label>
                       <Input id={`${type.id}-expiry`} name="expiresAt" type="date" required />
                     </div>
-                    <Button type="submit" className="w-full" 
+                    <Button type="submit" className="w-full"
                       disabled={createCodeMutation.isPending || previewCodes.length === 0}>
                       {createCodeMutation.isPending ? "Adding..." : "Add Codes"}
                     </Button>
@@ -187,7 +187,7 @@ export default function CodeManagement() {
                           <TableRow key={code.id}>
                             <TableCell className="font-mono py-1">{code.code}</TableCell>
                             <TableCell className="py-1">
-                              {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy")}
+                              {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy HH:mm")}
                             </TableCell>
                           </TableRow>
                         ))}

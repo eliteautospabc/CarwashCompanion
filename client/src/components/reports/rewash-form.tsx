@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
 
 const validationSchema = insertReportSchema;
 
@@ -22,6 +23,7 @@ export default function RewashForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [location, navigate] = useLocation(); //Corrected import and use
   const { data: codes } = useQuery<CarwashCode[]>({ queryKey: ["/api/codes"] });
 
   const currentDate = format(new Date(), "yyyy-MM-dd");
@@ -61,52 +63,37 @@ export default function RewashForm() {
       }
 
       const formData = new FormData();
-
-      // Basic fields
       formData.append('type', data.type);
       formData.append('userId', String(data.userId));
       formData.append('status', data.status || "pending");
-      formData.append('dateTime', data.dateTime);
+      formData.append('dateTime', new Date().toISOString()); // Always use current timestamp
 
-      // Convert content to proper format and stringify
       const contentToSend = {
         ...data.content,
         carwashCodeNeeded: Boolean(data.content.carwashCodeNeeded),
         reportDate: String(data.content.reportDate),
         reportTime: String(data.content.reportTime),
         purchaseDate: String(data.content.purchaseDate),
-        // Ensure optional fields are properly handled
         carwashCode: data.content.carwashCode || null,
         carwashCodeType: data.content.carwashCodeType || null,
       };
 
-      // Explicitly stringify the content
       formData.append('content', JSON.stringify(contentToSend));
 
-      // Handle image files
       if (data.images?.length) {
         Array.from(data.images).forEach((file) => {
           formData.append('images', file);
         });
       }
 
-      console.log('Submitting form data:', {
-        type: data.type,
-        userId: data.userId,
-        content: contentToSend,
-      });
-
       const response = await apiRequest("POST", "/api/reports", formData);
-
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to submit report");
       }
-
       return response.json();
     },
     onSuccess: () => {
-      // Invalidate both reports and codes queries to refresh the data
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       queryClient.invalidateQueries({ queryKey: ["/api/codes"] });
 
@@ -114,7 +101,9 @@ export default function RewashForm() {
         title: "Success",
         description: "Report has been sent",
       });
+
       form.reset(form.formState.defaultValues);
+      navigate("/reports");
     },
     onError: (error: Error) => {
       console.error('Form validation errors:', form.formState.errors);
@@ -140,7 +129,6 @@ export default function RewashForm() {
     form.setValue('images', Array.from(files));
   };
 
-  // Show all form errors in a list at the top
   const formErrors = Object.entries(form.formState.errors).map(([key, error]) => {
     if (key === 'content') {
       return Object.entries(error as Record<string, { message?: string }>).map(([contentKey, contentError]) => (

@@ -76,7 +76,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         files: req.files,
       });
 
-      // Parse and validate the content
       let content;
       try {
         content = JSON.parse(req.body.content);
@@ -91,7 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = parseInt(req.body.userId);
       const type = req.body.type;
       const status = req.body.status || "pending";
-      const dateTime = req.body.dateTime ? new Date(req.body.dateTime) : new Date();
+      const dateTime = new Date(); // Always use current server time
 
       if (!content || !userId || !type) {
         return res.status(400).json({
@@ -118,12 +117,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // If a carwash code was used, mark it as used
       if (content.carwashCodeNeeded && content.carwashCode) {
-        // Find the code
         const codes = await storage.getCodes();
         const code = codes.find(c => c.code === content.carwashCode && c.status === "active");
 
         if (code) {
-          // Update the code status to used and set the usedAt timestamp
           await storage.updateCode(code.id, {
             status: "used",
             usedAt: dateTime,

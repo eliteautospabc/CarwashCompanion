@@ -123,7 +123,6 @@ export default function ReportsDashboard() {
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="rewash">Re-Wash</SelectItem>
-                  <SelectItem value="problems">Problems</SelectItem>
                   <SelectItem value="self-serve">Self-Serve</SelectItem>
                   <SelectItem value="repairs">Repairs</SelectItem>
                 </SelectContent>

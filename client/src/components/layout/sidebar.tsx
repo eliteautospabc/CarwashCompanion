@@ -9,7 +9,6 @@ import {
   ClipboardList,
   LogOut,
   Car,
-  AlertTriangle,
   Wind,
   Wrench,
   CheckSquare
@@ -25,7 +24,6 @@ export function Sidebar() {
 
   const staffNav = [
     { name: "Re-Wash Report", href: "/reports/rewash", icon: Car },
-    { name: "Problems Report", href: "/reports/problems", icon: AlertTriangle },
     { name: "Self-Serve Report", href: "/reports/self-serve", icon: Wind },
     { name: "Repairs Report", href: "/reports/repairs", icon: Wrench },
     { name: "Maintenance", href: "/maintenance", icon: CheckSquare },

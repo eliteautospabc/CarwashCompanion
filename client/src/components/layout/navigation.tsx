@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
-  Car, AlertTriangle, Wind, Wrench, 
+  Car, Wind, Wrench, 
   CheckSquare, Settings, FileText, KeyRound
 } from "lucide-react";
 
@@ -11,11 +11,6 @@ const staffLinks = [
     href: "/reports/rewash", 
     icon: Car, 
     label: "Re-Wash" 
-  },
-  { 
-    href: "/reports/problems", 
-    icon: AlertTriangle, 
-    label: "Problems" 
   },
   { 
     href: "/reports/self-serve", 

@@ -238,32 +238,36 @@ export default function RepairsForm() {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="content.shutdown"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Stall Shutdown?</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={(value) => field.onChange(value === "true")}
-                  defaultValue={field.value ? "true" : "false"}
-                  className="flex space-x-4"
-                >
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="true" id="shutdown-yes" />
-                    <label htmlFor="shutdown-yes">Yes</label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="false" id="shutdown-no" />
-                    <label htmlFor="shutdown-no">No</label>
-                  </div>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {itemType !== "equipment" && (
+          <FormField
+            control={form.control}
+            name="content.shutdown"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {itemType === "vending" ? "Vending Machine Shutdown?" : "Stall Shutdown?"}
+                </FormLabel>
+                <FormControl>
+                  <RadioGroup
+                    onValueChange={(value) => field.onChange(value === "true")}
+                    defaultValue={field.value ? "true" : "false"}
+                    className="flex space-x-4"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="true" id="shutdown-yes" />
+                      <label htmlFor="shutdown-yes">Yes</label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="false" id="shutdown-no" />
+                      <label htmlFor="shutdown-no">No</label>
+                    </div>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         {(itemType === "self-serve" || itemType === "vacuum" || itemType === "electric-charger") && (
           <FormField

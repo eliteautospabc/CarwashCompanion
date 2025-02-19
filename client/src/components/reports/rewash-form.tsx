@@ -23,7 +23,7 @@ export default function RewashForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [location, navigate] = useLocation(); //Corrected import and use
+  const [location, navigate] = useLocation();
   const { data: codes } = useQuery<CarwashCode[]>({ queryKey: ["/api/codes"] });
 
   const currentDate = format(new Date(), "yyyy-MM-dd");
@@ -35,6 +35,7 @@ export default function RewashForm() {
       type: "rewash",
       userId: user?.id,
       content: {
+        type: "rewash", 
         carwashType: "TouchLess",
         problemType: "Car did not come clean",
         problemDescription: "",
@@ -66,7 +67,7 @@ export default function RewashForm() {
       formData.append('type', data.type);
       formData.append('userId', String(data.userId));
       formData.append('status', data.status || "pending");
-      formData.append('dateTime', new Date().toISOString()); // Always use current timestamp
+      formData.append('dateTime', new Date().toISOString()); 
 
       const contentToSend = {
         ...data.content,

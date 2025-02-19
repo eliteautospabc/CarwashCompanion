@@ -8,6 +8,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
 import Header from "@/components/layout/header";
 import Navigation from "@/components/layout/navigation";
 import RewashForm from "@/components/reports/rewash-form";
@@ -16,6 +17,7 @@ import SelfServeForm from "@/components/reports/self-serve-form";
 import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
 import UserManagement from "@/components/users/user-management";
+import { type Report, type CarwashCode } from "@shared/schema";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -67,13 +69,23 @@ function StaffDashboard() {
 }
 
 function OwnerDashboard() {
-  const { data: reports } = useQuery({
+  const { data: reports = [], isLoading: reportsLoading } = useQuery<Report[]>({
     queryKey: ["/api/reports"],
   });
 
-  const { data: codes } = useQuery({
+  const { data: codes = [], isLoading: codesLoading } = useQuery<CarwashCode[]>({
     queryKey: ["/api/codes"],
   });
+
+  if (reportsLoading || codesLoading) {
+    return (
+      <div className="grid gap-6">
+        <Card className="p-6">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -86,17 +98,28 @@ function OwnerDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {reports?.slice(0, 5).map((report) => (
-                <div key={report.id} className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">{report.type}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(report.dateTime).toLocaleString()}
-                    </p>
+              {reports.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4">
+                  No reports found
+                </p>
+              ) : (
+                reports.slice(0, 5).map((report) => (
+                  <div key={report.id} className="flex items-center justify-between border-b pb-2">
+                    <div>
+                      <p className="font-medium capitalize">{report.type}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(report.dateTime).toLocaleString()}
+                      </p>
+                      <p className="text-sm mt-1 line-clamp-2">
+                        {report.content.description}
+                      </p>
+                    </div>
+                    <Badge variant={report.status === "pending" ? "secondary" : "default"}>
+                      {report.status}
+                    </Badge>
                   </div>
-                  <Badge>{report.status}</Badge>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -107,17 +130,28 @@ function OwnerDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {codes?.filter(c => c.status === 'active').slice(0, 5).map((code) => (
-                <div key={code.id} className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">{code.code}</p>
-                    <p className="text-sm text-muted-foreground">{code.type}</p>
-                  </div>
-                  <p className="text-sm">
-                    Expires: {new Date(code.expiresAt!).toLocaleDateString()}
-                  </p>
-                </div>
-              ))}
+              {!codes.length ? (
+                <p className="text-muted-foreground text-center py-4">
+                  No active codes
+                </p>
+              ) : (
+                codes
+                  .filter((code) => code.status === 'active')
+                  .slice(0, 5)
+                  .map((code) => (
+                    <div key={code.id} className="flex items-center justify-between border-b pb-2">
+                      <div>
+                        <p className="font-medium">{code.code}</p>
+                        <p className="text-sm text-muted-foreground capitalize">
+                          {code.type}
+                        </p>
+                      </div>
+                      <p className="text-sm">
+                        Expires: {code.expiresAt ? new Date(code.expiresAt).toLocaleDateString() : 'Never'}
+                      </p>
+                    </div>
+                  ))
+              )}
             </div>
           </CardContent>
         </Card>

@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertReportSchema } from "@shared/schema";
+import { insertReportSchema, type InsertReport } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -8,6 +8,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,15 +17,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function RewashForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
-  const form = useForm({
+  const { user } = useAuth();
+
+  const form = useForm<InsertReport>({
     resolver: zodResolver(insertReportSchema),
     defaultValues: {
       type: "rewash",
+      userId: user?.id,
       content: {
         carwash: "",
         problem: "",
@@ -41,8 +45,11 @@ export default function RewashForm() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (data) => {
-      const res = await apiRequest("POST", "/api/reports", data);
+    mutationFn: async (data: InsertReport) => {
+      const res = await apiRequest("POST", "/api/reports", {
+        ...data,
+        userId: user?.id
+      });
       return res.json();
     },
     onSuccess: () => {
@@ -64,7 +71,7 @@ export default function RewashForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit((data: any) => mutation.mutate(data))} className="space-y-6">
+      <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
         <FormField
           control={form.control}
           name="content.carwash"
@@ -80,6 +87,7 @@ export default function RewashForm() {
                   <SelectItem value="feather-touch">Feather-Touch</SelectItem>
                 </SelectContent>
               </Select>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -102,6 +110,7 @@ export default function RewashForm() {
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -118,6 +127,7 @@ export default function RewashForm() {
                   {...field}
                 />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -143,6 +153,7 @@ export default function RewashForm() {
                   </div>
                 </RadioGroup>
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />

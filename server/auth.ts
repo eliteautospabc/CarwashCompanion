@@ -78,10 +78,16 @@ export function setupAuth(app: Express) {
       password: await hashPassword(req.body.password),
     });
 
-    req.login(user, (err) => {
-      if (err) return next(err);
+    // Don't automatically log in the new user if created by an owner
+    if (req.isAuthenticated() && req.user.role === "owner") {
       res.status(201).json(user);
-    });
+    } else {
+      // Only login for the first user or if no one is logged in
+      req.login(user, (err) => {
+        if (err) return next(err);
+        res.status(201).json(user);
+      });
+    }
   });
 
   app.post("/api/login", passport.authenticate("local"), (req, res) => {

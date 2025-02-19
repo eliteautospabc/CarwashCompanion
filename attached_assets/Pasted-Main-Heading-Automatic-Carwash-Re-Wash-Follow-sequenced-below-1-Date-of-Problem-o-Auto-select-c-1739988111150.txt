@@ -1,0 +1,55 @@
+Main Heading:	Automatic Carwash Re-Wash
+Follow sequenced below
+1.	Date of Problem
+o	Auto select current date
+o	Able to change date
+2.	Time of Problem
+o	Auto select current time
+o	Able to change time
+3.	Reported By
+o	Auto select Name of user registered
+4.	Which Automatic Carwash?
+o	Have 2 options to select ‘TouchLess’ and ‘Feather-Touch’
+o	Mandatory field to be selected
+5.	Select the Problem
+o	Have predetermined options the User can select from
+	‘Select’
+	‘Car did not come clean’
+	‘Malfunction in carwash’
+	‘Previous carwash issue’
+	‘Other’
+6.	Describe the Problem
+o	Have note in italic – “Indicate where carwash missed washing or what went wrong”
+7.	Carwash Purchased
+o	Select 1 of 3 options
+	Ultimate Carwash
+	Deluxe Carwash
+	Basic Carwash
+8.	Date of Carwash Purchase
+o	Auto select current date
+o	Able to change date
+	Add Receipt Validated? 
+•	With clickable box ‘Yes’ or ‘No’ or ‘Not Appliable’ 
+9.	Customer Name
+o	Have open filed for User to type details of customer name
+o	Mandatory field to be selected
+10.	Customer Contact information (Phone or e-mail)
+o	Have open filed for User to type details of customer phone or email address
+	Have note in italic – “Input customer’s phone number or email address”
+o	Mandatory field to be selected
+11.	Carwash Code Needed?
+o	Have 2 options to select on ‘Yes’ or ‘No’
+o	Mandatory field to be selected
+12.	If Carwash Code Provided is selected ‘Yes’
+o	Select 1 of 3 options
+	Ultimate Carwash Code
+	Deluxe Carwash Code
+	Basic Carwash Code
+•	User can scroll the active code available to them (Excluding used codes)  Based on type of code picked: (‘Ultimate Carwash Code’, ‘Deluxe Carwash Code’ or ‘Basic Carwash Code’). Codes will come from ‘Owner Code Database’
+•	Once report has been submitted, The active code picked will be moved from ‘Active Code’ to the ‘Used Codes’ headings under the correct heading (‘Ultimate’, ‘Deluxe’ or ‘Basic’) 
+•	A date and time stamped will be shown next to the ‘Used Code’ in the ‘Owner Code Database’ based on the time and date the report is submitted.
+13.	Picture of Issue
+o	Add note “Take pictures of areas that are not clean”
+o	Should be able to upload pictures to the report from iPhone picture
+14.	Indicate Report has been sent with a message “Report has been sent”
+

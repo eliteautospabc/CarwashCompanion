@@ -284,6 +284,11 @@ export default function SelfServeForm() {
                   </div>
                 </RadioGroup>
               </FormControl>
+              {field.value === true && (
+                <FormDescription className="text-yellow-600 dark:text-yellow-500 font-medium mt-2">
+                  Put pylons in place so it can't be used by next customer
+                </FormDescription>
+              )}
               <FormMessage />
             </FormItem>
           )}

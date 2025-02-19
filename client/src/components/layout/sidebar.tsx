@@ -7,13 +7,15 @@ import {
   Users,
   BarChart2,
   ClipboardList,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 
 export function Sidebar() {
-  const [location] = useLocation();
-  const { user } = useAuth();
-  
+  const [location, setLocation] = useLocation();
+  const { user, logout } = useAuth();
+
   const isOwner = user?.role === "owner";
 
   const navigation = [
@@ -27,6 +29,11 @@ export function Sidebar() {
     { name: "Submit Report", href: "/submit-report", icon: ClipboardList },
   ];
 
+  const handleLogout = () => {
+    logout();
+    setLocation("/auth");
+  };
+
   return (
     <div className="flex h-full flex-col bg-background border-r">
       <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
@@ -34,7 +41,7 @@ export function Sidebar() {
         <div className="flex h-16 shrink-0 items-center px-6 border-b">
           <h1 className="text-lg font-semibold">Elite Auto Spa</h1>
         </div>
-        
+
         {/* Navigation */}
         <nav className="flex-1 space-y-1 px-3 py-4">
           {navigation.map((item) => {
@@ -57,7 +64,7 @@ export function Sidebar() {
           })}
         </nav>
       </div>
-      
+
       {/* User Info */}
       <div className="shrink-0 flex items-center justify-between px-6 py-4 border-t">
         <div className="flex items-center">
@@ -66,6 +73,15 @@ export function Sidebar() {
             <p className="text-xs text-muted-foreground capitalize">{user?.role}</p>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleLogout}
+          className="ml-2"
+          title="Logout"
+        >
+          <LogOut className="h-5 w-5" />
+        </Button>
       </div>
     </div>
   );

@@ -12,7 +12,6 @@ import { Loader2 } from "lucide-react";
 import Header from "@/components/layout/header";
 import Navigation from "@/components/layout/navigation";
 import RewashForm from "@/components/reports/rewash-form";
-import ProblemsForm from "@/components/reports/problems-form";
 import SelfServeForm from "@/components/reports/self-serve-form";
 import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
@@ -45,16 +44,12 @@ function StaffDashboard() {
     <Tabs defaultValue="rewash">
       <TabsList className="w-full justify-start">
         <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
-        <TabsTrigger value="problems">Problems</TabsTrigger>
         <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
         <TabsTrigger value="repairs">Repairs</TabsTrigger>
         <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
       </TabsList>
       <TabsContent value="rewash">
         <RewashForm />
-      </TabsContent>
-      <TabsContent value="problems">
-        <ProblemsForm />
       </TabsContent>
       <TabsContent value="self-serve">
         <SelfServeForm />

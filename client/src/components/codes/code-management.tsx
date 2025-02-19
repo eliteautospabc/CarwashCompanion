@@ -23,7 +23,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
@@ -84,7 +83,7 @@ export default function CodeManagement() {
     const formData = new FormData(event.currentTarget);
     const codes = formData.get("codes")?.toString().split("\n").map(code => code.trim()) || [];
     const expiresAt = formData.get("expiresAt")?.toString() || "";
-    
+
     if (!codes.length || !expiresAt) {
       toast({
         title: "Error",
@@ -99,133 +98,124 @@ export default function CodeManagement() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Code Database</h1>
-      
-      <Tabs defaultValue="ultimate">
-        <TabsList>
-          {codeTypes.map(type => (
-            <TabsTrigger key={type.id} value={type.id}>
-              {type.label} Carwash Codes
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <h1 className="text-3xl font-bold">Owner Code Database</h1>
 
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {codeTypes.map(type => (
-          <TabsContent key={type.id} value={type.id}>
-            <div className="space-y-6">
-              {/* Active Codes */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Active Codes</CardTitle>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button>
-                        <PlusCircle className="w-4 h-4 mr-2" />
+          <div key={type.id} className="space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>{type.label} Carwash Code</CardTitle>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <PlusCircle className="w-4 h-4 mr-2" />
+                      Add Codes
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add New {type.label} Codes</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={(e) => handleBulkAdd(type.id, e)} className="space-y-4">
+                      <div>
+                        <Label htmlFor="codes">Enter Codes (one per line)</Label>
+                        <Input
+                          id="codes"
+                          name="codes"
+                          className="font-mono"
+                          required
+                          minLength={5}
+                          placeholder="Enter 5-digit codes"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="expiresAt">Expiry Date</Label>
+                        <Input
+                          id="expiresAt"
+                          name="expiresAt"
+                          type="date"
+                          required
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">
                         Add Codes
                       </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add New {type.label} Codes</DialogTitle>
-                      </DialogHeader>
-                      <form onSubmit={(e) => handleBulkAdd(type.id, e)} className="space-y-4">
-                        <div>
-                          <Label htmlFor="codes">Enter Codes (one per line)</Label>
-                          <Input
-                            id="codes"
-                            name="codes"
-                            className="font-mono"
-                            required
-                            minLength={5}
-                            placeholder="Enter 5-digit codes"
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="expiresAt">Expiry Date</Label>
-                          <Input
-                            id="expiresAt"
-                            name="expiresAt"
-                            type="date"
-                            required
-                          />
-                        </div>
-                        <Button type="submit" className="w-full">
-                          Add Codes
-                        </Button>
-                      </form>
-                    </DialogContent>
-                  </Dialog>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Expires</TableHead>
-                        <TableHead></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {activeCodes
-                        .filter(code => code.type === type.id)
-                        .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime())
-                        .map(code => (
-                          <TableRow key={code.id}>
-                            <TableCell className="font-mono">{code.code}</TableCell>
-                            <TableCell>{format(new Date(code.expiresAt), "dd/MM/yy")}</TableCell>
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  if (window.confirm("Are you sure you want to archive this code?")) {
-                                    archiveCodeMutation.mutate(code.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {/* Active Codes */}
+                  <div>
+                    <h3 className="font-semibold mb-2">Active Codes</h3>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Code</TableHead>
+                          <TableHead>Expiry</TableHead>
+                          <TableHead></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {activeCodes
+                          .filter(code => code.type === type.id)
+                          .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime())
+                          .map(code => (
+                            <TableRow key={code.id}>
+                              <TableCell className="font-mono">{code.code}</TableCell>
+                              <TableCell>{format(new Date(code.expiresAt), "dd/MM/yy")}</TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (window.confirm("Are you sure you want to archive this code?")) {
+                                      archiveCodeMutation.mutate(code.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </div>
 
-              {/* Used Codes */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Used Codes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Used At</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {usedCodes
-                        .filter(code => code.type === type.id)
-                        .sort((a, b) => new Date(b.usedAt!).getTime() - new Date(a.usedAt!).getTime())
-                        .map(code => (
-                          <TableRow key={code.id}>
-                            <TableCell className="font-mono">{code.code}</TableCell>
-                            <TableCell>
-                              {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy")}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
+                  {/* Used Codes */}
+                  <div>
+                    <h3 className="font-semibold mb-2">Used Codes</h3>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Code</TableHead>
+                          <TableHead>Date Used</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {usedCodes
+                          .filter(code => code.type === type.id)
+                          .sort((a, b) => new Date(b.usedAt!).getTime() - new Date(a.usedAt!).getTime())
+                          .map(code => (
+                            <TableRow key={code.id}>
+                              <TableCell className="font-mono">{code.code}</TableCell>
+                              <TableCell>
+                                {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy")}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         ))}
-      </Tabs>
+      </div>
     </div>
   );
 }

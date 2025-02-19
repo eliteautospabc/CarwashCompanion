@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
   Car, AlertTriangle, Wind, Wrench, 
-  CheckSquare, Settings, FileText
+  CheckSquare, Settings, FileText, KeyRound
 } from "lucide-react";
 
 const staffLinks = [
@@ -39,6 +39,11 @@ const ownerLinks = [
     href: "/reports", 
     icon: FileText, 
     label: "Reports" 
+  },
+  { 
+    href: "/codes", 
+    icon: KeyRound, 
+    label: "Code Database" 
   },
   { 
     href: "/settings", 

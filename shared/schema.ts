@@ -61,11 +61,21 @@ export const selfServeReportContentSchema = z.object({
 // Add repairs report content schema
 export const repairsReportContentSchema = z.object({
   type: z.literal("repairs"),
-  itemType: z.string(),
+  itemType: z.enum([
+    "touchless",
+    "feather-touch",
+    "self-serve",
+    "vacuum",
+    "equipment",
+    "vending",
+    "electric-charger",
+    "other"
+  ]),
   stallNumber: z.string().optional(),
-  description: z.string(),
+  description: z.string().min(1, "Description is required"),
   priority: z.enum(["high", "medium", "low"]),
-  status: z.enum(["reported", "in_progress", "completed"]),
+  shutdown: z.boolean(),
+  status: z.enum(["reported", "in_progress", "completed"]).default("reported"),
   estimatedCost: z.number().optional(),
   reportedBy: z.string(),
   reportDate: z.string(),

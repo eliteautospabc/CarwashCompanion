@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +45,7 @@ export default function RepairsForm() {
         stallNumber: "",
         description: "",
         priority: "medium",
+        shutdown: false,
         status: "reported",
         estimatedCost: undefined,
         reportedBy: user?.username || "",
@@ -55,6 +57,19 @@ export default function RepairsForm() {
       dateTime: new Date().toISOString(),
     }
   });
+
+  const getStallOptions = (itemType: string) => {
+    switch (itemType) {
+      case "self-serve":
+        return Array.from({ length: 5 }, (_, i) => i + 1);
+      case "vacuum":
+        return Array.from({ length: 5 }, (_, i) => i + 1);
+      case "electric-charger":
+        return Array.from({ length: 2 }, (_, i) => i + 1);
+      default:
+        return [];
+    }
+  };
 
   const mutation = useMutation({
     mutationFn: async (data: z.infer<typeof insertReportSchema>) => {
@@ -86,7 +101,7 @@ export default function RepairsForm() {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       toast({
         title: "Success",
-        description: "Repair report has been submitted",
+        description: "Report has been sent",
       });
       form.reset(form.formState.defaultValues);
       navigate("/reports");
@@ -106,6 +121,9 @@ export default function RepairsForm() {
     form.setValue("images", Array.from(files));
   };
 
+  const itemType = form.watch("content.itemType");
+  const shutdown = form.watch("content.shutdown");
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6 max-w-2xl mx-auto">
@@ -114,7 +132,7 @@ export default function RepairsForm() {
           name="content.reportDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Date of Report</FormLabel>
+              <FormLabel>Date of Problem</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -128,7 +146,7 @@ export default function RepairsForm() {
           name="content.reportTime"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Time of Report</FormLabel>
+              <FormLabel>Time of Problem</FormLabel>
               <FormControl>
                 <Input type="time" {...field} />
               </FormControl>
@@ -162,51 +180,14 @@ export default function RepairsForm() {
                   <SelectValue placeholder="Select item" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="touchless">Touchless Carwash</SelectItem>
-                  <SelectItem value="feather-touch">Feather-Touch Carwash</SelectItem>
-                  <SelectItem value="self-serve">Self-Serve Bay</SelectItem>
+                  <SelectItem value="touchless">Touchless</SelectItem>
+                  <SelectItem value="feather-touch">Feather-Touch</SelectItem>
+                  <SelectItem value="self-serve">Self Serve</SelectItem>
                   <SelectItem value="vacuum">Vacuum</SelectItem>
                   <SelectItem value="equipment">Equipment Room</SelectItem>
                   <SelectItem value="vending">Vending Machine</SelectItem>
-                  <SelectItem value="change">Change Machine</SelectItem>
-                  <SelectItem value="atm">ATM</SelectItem>
-                  <SelectItem value="charger">Electric Charger</SelectItem>
+                  <SelectItem value="electric-charger">Electric Charger</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="content.stallNumber"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Stall/Unit Number (if applicable)</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="e.g., Bay 1, Unit 3" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="content.priority"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Priority Level</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="high">High - Urgent Repair Needed</SelectItem>
-                  <SelectItem value="medium">Medium - Needs Attention Soon</SelectItem>
-                  <SelectItem value="low">Low - Can Be Scheduled Later</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -228,7 +209,7 @@ export default function RepairsForm() {
                 />
               </FormControl>
               <FormDescription className="italic">
-                Include specific details about the issue, when it started, and any relevant observations
+                Please provide specific details about the issue, when it started, and any relevant observations
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -237,38 +218,83 @@ export default function RepairsForm() {
 
         <FormField
           control={form.control}
-          name="content.estimatedCost"
+          name="content.priority"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Estimated Repair Cost (if known)</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <span className="absolute left-3 top-2">$</span>
-                  <Input
-                    {...field}
-                    type="number"
-                    className="pl-7"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
-                  />
-                </div>
-              </FormControl>
-              <FormDescription className="italic">
-                Optional: Enter if you have an estimate of the repair cost
-              </FormDescription>
+              <FormLabel>Priority Level</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="high">High – Needs to be repaired now</SelectItem>
+                  <SelectItem value="medium">Medium – Needs attention soon</SelectItem>
+                  <SelectItem value="low">Low – Can be scheduled later</SelectItem>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
         />
+
+        <FormField
+          control={form.control}
+          name="content.shutdown"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Stall Shutdown?</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={(value) => field.onChange(value === "true")}
+                  defaultValue={field.value ? "true" : "false"}
+                  className="flex space-x-4"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="true" id="shutdown-yes" />
+                    <label htmlFor="shutdown-yes">Yes</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="false" id="shutdown-no" />
+                    <label htmlFor="shutdown-no">No</label>
+                  </div>
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {(itemType === "self-serve" || itemType === "vacuum" || itemType === "electric-charger") && (
+          <FormField
+            control={form.control}
+            name="content.stallNumber"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Stall Number</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select stall number" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {getStallOptions(itemType).map((num) => (
+                      <SelectItem key={num} value={num.toString()}>
+                        Stall {num}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         <FormField
           control={form.control}
           name="images"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Pictures of the Issue</FormLabel>
+              <FormLabel>Picture of Issue</FormLabel>
               <FormControl>
                 <Input
                   type="file"
@@ -278,7 +304,7 @@ export default function RepairsForm() {
                 />
               </FormControl>
               <FormDescription className="italic">
-                Add photos of the damaged/broken item or area needing repair.
+                Provide pictures of issue.
                 Supported formats: JPG, PNG. Maximum file size: 5MB per image.
               </FormDescription>
               <FormMessage />
@@ -293,7 +319,7 @@ export default function RepairsForm() {
               Submitting...
             </>
           ) : (
-            "Submit Repair Report"
+            "Submit Report"
           )}
         </Button>
       </form>

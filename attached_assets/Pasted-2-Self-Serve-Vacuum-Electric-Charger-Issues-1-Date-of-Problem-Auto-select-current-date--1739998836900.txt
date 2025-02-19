@@ -1,0 +1,56 @@
+2. Self-Serve / Vacuum / Electric Charger Issues
+1.	Date of Problem
+•	Auto-select current date
+•	Able to change date
+2.	Time of Problem
+•	Auto-select current time
+•	Able to change time
+3.	Reported By
+•	Auto-select Name of user registered
+4.	Self-Serve Wash or Vacuum or Electric Charger?
+•	Have 3 options to select on ‘Self-Serve’ and ‘Vacuum’ and ‘Electric Charger’
+•	Mandatory field to be selected
+5.	Stall Number
+•	Have clickable box for User to enter Stall Number
+•	5 stalls for Self-Serve Wash
+•	5 stalls for Vacuum
+•	2 stalls for Electric Charger
+•	Mandatory field to be selected
+6.	Describe the Problem
+•	Have open filed for User to type in description of the problem
+•	Mandatory field to be selected
+7.	Stall Shutdown?
+•	Have 2 options to select on ‘Yes’ and ‘No’
+•	Mandatory field to be selected
+8.	Did Customer Lose any Money due to this?
+•	This is only applicable to ‘Vacuum’ and 4 ‘Self-Serve’
+9.	If item #4 ‘Vacuum’ is selected the continue to next step
+•	Have 2 options to select on ‘Yes’ and ‘No’
+•	Mandatory field to be selected
+10.	If ‘Self-Serve’ is selected then show the following items
+•	Carwash Code Needed? if selected ‘Yes’
+•	Have note in italic – “If money provided – NO carwash code to be provided”
+•	If ‘Self-Serve’ Show following items
+•	Select 1 of 3 options
+•	Ultimate Carwash Code
+•	Deluxe Carwash Code
+•	Basic Carwash Code
+•	Display codes in a clear, readable format (e.g., 'XXXXX (Expires: YYYY-MM-DD)'). Ensure that the dropdown is dynamically updated in real-time to reflect codes that have been used by other employees. Avoid race conditions.
+•	*User can select code from unused code selection that comes from ‘Owner Code Database’
+•	Only corresponding codes from selected Options (Ultimate, Deluxe or Basic)
+•	Once report is submitted, code in Owner Code Database’ will follow rules under ‘Owner Code Database’
+11.	If ‘Did Customer Lose any Money due to this?’ is selected ‘Yes’ then fill in following items
+•	Customer Name
+•	Have open filed for User to type details of customer name
+•	Mandatory field to be selected
+•	Customer Contact information (Phone or e-mail)
+•	Have open filed for User to type details of customer phone or email address
+•	Mandatory field to be selected
+•	Amount of Money provided to Customer?
+•	Have box for User to enter $ value
+•	Have $ symbol in box
+•	Mandatory field to be selected
+12.	Picture of Issue
+•	Add note “Provide pictures of dirty car or issue”
+•	Should be able to upload pictures to the report from iPhone picture
+13.	Indicate Report has been sent with a message “Report has been sent”

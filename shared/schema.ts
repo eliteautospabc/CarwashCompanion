@@ -58,6 +58,20 @@ export const selfServeReportContentSchema = z.object({
   reportTime: z.string(),
 });
 
+// Add repairs report content schema
+export const repairsReportContentSchema = z.object({
+  type: z.literal("repairs"),
+  itemType: z.string(),
+  stallNumber: z.string().optional(),
+  description: z.string(),
+  priority: z.enum(["high", "medium", "low"]),
+  status: z.enum(["reported", "in_progress", "completed"]),
+  estimatedCost: z.number().optional(),
+  reportedBy: z.string(),
+  reportDate: z.string(),
+  reportTime: z.string(),
+});
+
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
   type: text("type", {
@@ -149,9 +163,7 @@ export const insertReportSchema = createInsertSchema(reports).extend({
     }),
     z.object({
       type: z.literal("repairs"),
-      description: z.string(),
-      itemType: z.string(),
-      stallNumber: z.string().optional()
+      ...repairsReportContentSchema.shape
     })
   ])
 });
@@ -172,3 +184,4 @@ export type InsertCarwashCode = z.infer<typeof insertCarwashCodeSchema>;
 export type RewashReportContent = z.infer<typeof rewashReportContentSchema>;
 export type BulkCodeInsert = z.infer<typeof bulkCodeInsertSchema>;
 export type SelfServeReportContent = z.infer<typeof selfServeReportContentSchema>;
+export type RepairsReportContent = z.infer<typeof repairsReportContentSchema>;

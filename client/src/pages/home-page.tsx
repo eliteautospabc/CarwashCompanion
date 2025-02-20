@@ -54,16 +54,10 @@ export default function HomePage() {
               <RepairsForm />
             </TabsContent>
             <TabsContent value="maintenance">
-              {isOwner ? (
-                <div className="space-y-6">
-                  <SiteMaintenance />
-                  <Checklist />
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  Only owners can access maintenance tasks.
-                </div>
-              )}
+              <div className="space-y-6">
+                {isOwner && <SiteMaintenance />}
+                <Checklist />
+              </div>
             </TabsContent>
             {isOwner && (
               <>

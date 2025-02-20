@@ -181,6 +181,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(200);
   });
 
+  app.post("/api/tasks/:id/complete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.completeTask(parseInt(req.params.id), req.user.id);
+    res.sendStatus(200);
+  });
+
+  app.post("/api/tasks/:id/uncomplete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await storage.uncompleteTask(parseInt(req.params.id));
+    res.sendStatus(200);
+  });
+
+  app.get("/api/tasks/frequency/:frequency", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const tasks = await storage.getTasksByFrequency(req.params.frequency);
+    res.json(tasks);
+  });
+
   // Carwash Codes
   app.post("/api/codes", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {

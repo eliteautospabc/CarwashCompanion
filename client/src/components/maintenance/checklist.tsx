@@ -11,16 +11,17 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
-import { Thermometer, Clock, User, AlertCircle, Plus, Pencil, Trash } from "lucide-react";
+import { Loader2, Thermometer, Clock, User, Plus, Pencil, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { MaintenanceTask } from "@shared/schema";
 
 export default function Checklist() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const { data: tasks } = useQuery({
+  const { data: tasks, isLoading, error } = useQuery<MaintenanceTask[]>({
     queryKey: ["/api/tasks"],
   });
 
@@ -55,8 +56,35 @@ export default function Checklist() {
     },
   });
 
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[200px]">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center text-destructive">
+        Error loading tasks: {error.message}
+      </div>
+    );
+  }
+
+  if (!tasks?.length) {
+    return (
+      <div className="text-center text-muted-foreground">
+        No maintenance tasks found.
+      </div>
+    );
+  }
+
   // Group tasks by category first, then by frequency
-  const tasksByCategory = tasks?.reduce((acc: any, task) => {
+  const tasksByCategory = tasks.reduce((acc: Record<string, {
+    tasks: MaintenanceTask[];
+    incomplete: number;
+  }>, task) => {
     if (!acc[task.category]) {
       acc[task.category] = {
         tasks: [],
@@ -73,7 +101,7 @@ export default function Checklist() {
   const frequencies = ["morning", "evening", "weekly", "monthly"];
   const categories = ["Re-Wash", "Self-Serve/Vacuum", "Repairs", "Maintenance", "Special Jobs"];
 
-  const renderTaskNote = (note: string) => {
+  const renderTaskNote = (note: string | null) => {
     if (!note) return null;
     return (
       <p className="text-sm italic text-muted-foreground ml-8 mt-1">
@@ -82,7 +110,7 @@ export default function Checklist() {
     );
   };
 
-  const renderTaskMetadata = (task: any) => {
+  const renderTaskMetadata = (task: MaintenanceTask) => {
     if (!task.completedAt) return null;
 
     return (
@@ -95,7 +123,7 @@ export default function Checklist() {
     );
   };
 
-  const isTaskOverdue = (task: any) => {
+  const isTaskOverdue = (task: MaintenanceTask) => {
     return task.isOverdue || (
       !task.completedAt && 
       task.lastResetAt && 
@@ -117,7 +145,7 @@ export default function Checklist() {
 
       <Accordion type="single" collapsible className="space-y-4">
         {categories.map((category) => {
-          const categoryTasks = tasksByCategory?.[category];
+          const categoryTasks = tasksByCategory[category];
           if (!categoryTasks?.tasks.length) return null;
 
           return (
@@ -136,7 +164,7 @@ export default function Checklist() {
                 <div className="space-y-6 p-4">
                   {frequencies.map((frequency) => {
                     const frequencyTasks = categoryTasks.tasks.filter(
-                      (t: any) => t.frequency === frequency
+                      (t) => t.frequency === frequency
                     );
                     if (!frequencyTasks.length) return null;
 
@@ -145,7 +173,7 @@ export default function Checklist() {
                         <h3 className="capitalize font-medium text-sm text-muted-foreground">
                           {frequency} Tasks
                         </h3>
-                        {frequencyTasks.map((task: any) => (
+                        {frequencyTasks.map((task) => (
                           <div 
                             key={task.id} 
                             className={cn(

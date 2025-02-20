@@ -6,7 +6,7 @@ import {
   type CarwashCode, type InsertCarwashCode
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -63,12 +63,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const [user] = await db.select().from(users).where(sql`${users.id} = ${id}`);
     return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db.select().from(users).where(sql`${users.username} = ${username}`);
     return user;
   }
 
@@ -88,13 +88,13 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db
       .update(users)
       .set(data)
-      .where(eq(users.id, id))
+      .where(sql`${users.id} = ${id}`)
       .returning();
     return user;
   }
 
   async deleteUser(id: number): Promise<void> {
-    await db.delete(users).where(eq(users.id, id));
+    await db.delete(users).where(sql`${users.id} = ${id}`);
   }
 
   async createReport(report: InsertReport): Promise<Report> {
@@ -118,24 +118,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReportById(id: number): Promise<Report | undefined> {
-    const [report] = await db.select().from(reports).where(eq(reports.id, id));
+    const [report] = await db.select().from(reports).where(sql`${reports.id} = ${id}`);
     return report;
   }
 
   async updateReportStatus(id: number, status: "pending" | "completed"): Promise<void> {
     await db.update(reports)
       .set({ status })
-      .where(eq(reports.id, id));
+      .where(sql`${reports.id} = ${id}`);
   }
 
   async createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask> {
     const [newTask] = await db
       .insert(maintenanceTasks)
       .values({
-        ...task,
+        name: task.name,
+        frequency: task.frequency,
+        category: task.category,
         weatherDependency: task.weatherDependency || "anytime",
-        category: task.category || "general",
-        lastResetAt: new Date()
+        order: task.order,
+        notes: task.notes || null,
+        lastResetAt: new Date(),
+        isOverdue: false
       })
       .returning();
     return newTask;
@@ -145,13 +149,13 @@ export class DatabaseStorage implements IStorage {
     const [task] = await db
       .update(maintenanceTasks)
       .set(data)
-      .where(eq(maintenanceTasks.id, id))
+      .where(sql`${maintenanceTasks.id} = ${id}`)
       .returning();
     return task;
   }
 
   async deleteTask(id: number): Promise<void> {
-    await db.delete(maintenanceTasks).where(eq(maintenanceTasks.id, id));
+    await db.delete(maintenanceTasks).where(sql`${maintenanceTasks.id} = ${id}`);
   }
 
   async getTasks(): Promise<MaintenanceTask[]> {
@@ -165,7 +169,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(maintenanceTasks)
-      .where(eq(maintenanceTasks.category, category))
+      .where(sql`${maintenanceTasks.category} = ${category}`)
       .orderBy(maintenanceTasks.frequency, maintenanceTasks.order);
   }
 
@@ -173,7 +177,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(maintenanceTasks)
-      .where(eq(maintenanceTasks.isOverdue, true));
+      .where(sql`${maintenanceTasks.isOverdue} = true`);
   }
 
   async resetCompletedTasks(frequency: string): Promise<void> {
@@ -186,21 +190,21 @@ export class DatabaseStorage implements IStorage {
         lastResetAt: now,
         isOverdue: false
       })
-      .where(eq(maintenanceTasks.frequency, frequency));
+      .where(sql`${maintenanceTasks.frequency} = ${frequency}`);
   }
 
   async markTaskOverdue(id: number): Promise<void> {
     await db
       .update(maintenanceTasks)
       .set({ isOverdue: true })
-      .where(eq(maintenanceTasks.id, id));
+      .where(sql`${maintenanceTasks.id} = ${id}`);
   }
 
   async getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]> {
     return await db
       .select()
       .from(maintenanceTasks)
-      .where(eq(maintenanceTasks.frequency, frequency))
+      .where(sql`${maintenanceTasks.frequency} = ${frequency}`)
       .orderBy(maintenanceTasks.order);
   }
 
@@ -208,8 +212,9 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(maintenanceTasks)
       .set({ order })
-      .where(eq(maintenanceTasks.id, id));
+      .where(sql`${maintenanceTasks.id} = ${id}`);
   }
+
   async completeTask(id: number, userId: number): Promise<void> {
     const now = new Date();
     await db
@@ -219,7 +224,7 @@ export class DatabaseStorage implements IStorage {
         completedBy: userId,
         lastCompletedAt: now
       })
-      .where(eq(maintenanceTasks.id, id));
+      .where(sql`${maintenanceTasks.id} = ${id}`);
   }
 
   async uncompleteTask(id: number): Promise<void> {
@@ -229,7 +234,7 @@ export class DatabaseStorage implements IStorage {
         completedAt: null,
         completedBy: null
       })
-      .where(eq(maintenanceTasks.id, id));
+      .where(sql`${maintenanceTasks.id} = ${id}`);
   }
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {
@@ -249,7 +254,10 @@ export class DatabaseStorage implements IStorage {
 
   async getCodes(status?: string): Promise<CarwashCode[]> {
     if (status) {
-      return await db.select().from(carwashCodes).where(eq(carwashCodes.status, status));
+      return await db
+        .select()
+        .from(carwashCodes)
+        .where(sql`${carwashCodes.status} = ${status}`);
     }
     return await db.select().from(carwashCodes);
   }
@@ -260,19 +268,19 @@ export class DatabaseStorage implements IStorage {
         status: "used",
         usedAt: new Date()
       })
-      .where(eq(carwashCodes.id, id));
+      .where(sql`${carwashCodes.id} = ${id}`);
   }
 
   async archiveCode(id: number): Promise<void> {
     await db.update(carwashCodes)
       .set({ status: "archived" })
-      .where(eq(carwashCodes.id, id));
+      .where(sql`${carwashCodes.id} = ${id}`);
   }
 
   async updateCode(id: number, data: Partial<Omit<CarwashCode, "id" | "code">>): Promise<void> {
     await db.update(carwashCodes)
       .set(data)
-      .where(eq(carwashCodes.id, id));
+      .where(sql`${carwashCodes.id} = ${id}`);
   }
 }
 

@@ -71,7 +71,7 @@ export default function Checklist() {
   }, {});
 
   const frequencies = ["morning", "evening", "weekly", "monthly"];
-  const categories = ["general", "equipment", "cleaning", "inspection", "special"];
+  const categories = ["Re-Wash", "Self-Serve/Vacuum", "Repairs", "Maintenance", "Special Jobs"];
 
   const renderTaskNote = (note: string) => {
     if (!note) return null;

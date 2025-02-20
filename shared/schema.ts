@@ -106,7 +106,7 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
     enum: ["morning", "evening", "weekly", "monthly"]
   }).notNull(),
   category: text("category", {
-    enum: ["general", "equipment", "cleaning", "inspection", "special"]
+    enum: ["Re-Wash", "Self-Serve/Vacuum", "Repairs", "Maintenance", "Special Jobs"]
   }).notNull(),
   weatherDependency: text("weather_dependency", {
     enum: ["rainy", "not_rainy", "temperature_above_5", "anytime"]

@@ -5,6 +5,9 @@ import * as schema from "@shared/schema";
 
 // Configure WebSocket for Neon serverless
 neonConfig.webSocketConstructor = ws;
+neonConfig.useSecureWebSocket = true; // Enable secure WebSocket
+neonConfig.pipelineTLS = true;
+neonConfig.pipelineConnect = true;
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -15,7 +18,6 @@ if (!process.env.DATABASE_URL) {
 // Create connection pool with proper error handling
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  connect_timeout: 10,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,

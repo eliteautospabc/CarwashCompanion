@@ -1,10 +1,15 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
 import multer from 'multer';
 import { insertReportSchema } from "@shared/schema";
+
+// Add proper types for multer request
+interface MulterRequest extends Request {
+  files: Express.Multer.File[];
+}
 
 // Configure multer for handling file uploads
 const upload = multer({
@@ -13,7 +18,7 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB limit
     files: 10 // Maximum 10 files
   },
-  fileFilter: (req, file, cb) => {
+  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
@@ -67,7 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reports
-  app.post("/api/reports", upload.array('images'), async (req, res) => {
+  app.post("/api/reports", upload.array('images'), async (req: MulterRequest, res) => { //Type added here
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
@@ -232,14 +237,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(tasks);
   });
 
-  // Add a cron-like endpoint to reset tasks
-  app.post("/api/tasks/reset/:frequency", async (req, res) => {
-    if (!req.isAuthenticated() || req.user.role !== "owner") {
-      return res.sendStatus(401);
+  // Add cron endpoints for task reset
+  app.post("/api/tasks/reset/daily", async (req, res) => {
+    try {
+      // Reset morning and evening tasks
+      await storage.resetCompletedTasks("morning");
+      await storage.resetCompletedTasks("evening");
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error resetting daily tasks:", error);
+      res.status(500).json({ message: "Failed to reset daily tasks" });
     }
+  });
 
-    await storage.resetCompletedTasks(req.params.frequency);
-    res.sendStatus(200);
+  app.post("/api/tasks/reset/weekly", async (req, res) => {
+    try {
+      await storage.resetCompletedTasks("weekly");
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error resetting weekly tasks:", error);
+      res.status(500).json({ message: "Failed to reset weekly tasks" });
+    }
+  });
+
+  app.post("/api/tasks/reset/monthly", async (req, res) => {
+    try {
+      await storage.resetCompletedTasks("monthly");
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error resetting monthly tasks:", error);
+      res.status(500).json({ message: "Failed to reset monthly tasks" });
+    }
   });
 
 

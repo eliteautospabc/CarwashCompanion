@@ -58,20 +58,19 @@ export default function HomePage() {
                   <ReportsDashboard />
                 </TabsContent>
                 <TabsContent value="users">
-                  <div className="space-y-6">
-                    <Tabs defaultValue="users" className="w-full">
-                      <TabsList>
-                        <TabsTrigger value="users">Users</TabsTrigger>
-                        <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="users">
-                        <UserManagement />
-                      </TabsContent>
-                      <TabsContent value="maintenance">
-                        <SiteMaintenance />
-                      </TabsContent>
-                    </Tabs>
-                  </div>
+                  <Tabs defaultValue="users">
+                    <TabsList className="mb-4">
+                      <TabsTrigger value="users">Users</TabsTrigger>
+                      <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="users">
+                      <UserManagement />
+                    </TabsContent>
+                    <TabsContent value="maintenance">
+                      <SiteMaintenance />
+                    </TabsContent>
+                  </Tabs>
                 </TabsContent>
               </>
             )}

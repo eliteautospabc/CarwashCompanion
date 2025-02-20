@@ -41,11 +41,6 @@ const ownerLinks = [
     icon: KeyRound, 
     label: "Code Database" 
   },
-  {
-    href: "/site-maintenance",
-    icon: ClipboardList,
-    label: "Site Maintenance"
-  },
   { 
     href: "/users", 
     icon: Settings, 

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { 
   Car, Wind, Wrench, 
   CheckSquare, Settings, FileText, KeyRound,
-  ClipboardList
+  Users
 } from "lucide-react";
 
 const staffLinks = [
@@ -42,9 +42,9 @@ const ownerLinks = [
     label: "Code Database" 
   },
   {
-    href: "/site-maintenance",
-    icon: ClipboardList,
-    label: "Site Maintenance"
+    href: "/users",
+    icon: Users,
+    label: "User Management"
   },
   { 
     href: "/settings", 

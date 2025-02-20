@@ -14,6 +14,7 @@ import RewashForm from "@/components/reports/rewash-form";
 import SelfServeForm from "@/components/reports/self-serve-form";
 import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
+import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
@@ -65,6 +66,14 @@ function Router() {
         component={() => (
           <AppLayout>
             <Checklist />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/site-maintenance" 
+        component={() => (
+          <AppLayout>
+            <SiteMaintenance />
           </AppLayout>
         )} 
       />

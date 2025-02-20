@@ -29,18 +29,19 @@ export default function HomePage() {
       <div className="container mx-auto px-4 py-6">
         <Navigation />
         <main className="mt-6">
-          <Tabs defaultValue="maintenance">
+          <Tabs defaultValue="rewash">
             <TabsList>
-              <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              {isOwner && <TabsTrigger value="reports">Reports</TabsTrigger>}
+              {isOwner && (
+                <>
+                  <TabsTrigger value="reports">Reports</TabsTrigger>
+                  <TabsTrigger value="users">User Management</TabsTrigger>
+                </>
+              )}
             </TabsList>
 
-            <TabsContent value="maintenance">
-              <Checklist />
-            </TabsContent>
             <TabsContent value="rewash">
               <RewashForm />
             </TabsContent>
@@ -51,9 +52,27 @@ export default function HomePage() {
               <RepairsForm />
             </TabsContent>
             {isOwner && (
-              <TabsContent value="reports">
-                <ReportsDashboard />
-              </TabsContent>
+              <>
+                <TabsContent value="reports">
+                  <ReportsDashboard />
+                </TabsContent>
+                <TabsContent value="users">
+                  <div className="space-y-6">
+                    <Tabs defaultValue="users" className="w-full">
+                      <TabsList>
+                        <TabsTrigger value="users">Users</TabsTrigger>
+                        <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="users">
+                        <UserManagement />
+                      </TabsContent>
+                      <TabsContent value="maintenance">
+                        <Checklist />
+                      </TabsContent>
+                    </Tabs>
+                  </div>
+                </TabsContent>
+              </>
             )}
           </Tabs>
         </main>

@@ -34,7 +34,7 @@ const ownerLinks = [
   { 
     href: "/reports", 
     icon: FileText, 
-    label: "Reports" 
+    label: "Reports Dashboard" 
   },
   { 
     href: "/codes", 
@@ -49,7 +49,7 @@ const ownerLinks = [
   { 
     href: "/users", 
     icon: Settings, 
-    label: "Users" 
+    label: "User Management" 
   },
 ];
 

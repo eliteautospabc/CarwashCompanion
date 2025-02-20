@@ -32,6 +32,9 @@ export interface IStorage {
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
   getTasks(): Promise<MaintenanceTask[]>;
   updateTaskOrder(id: number, order: number): Promise<void>;
+  completeTask(id: number, userId: number): Promise<void>;
+  uncompleteTask(id: number): Promise<void>;
+  getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]>;
 
   // Code operations
   createCode(code: InsertCarwashCode): Promise<CarwashCode>;
@@ -124,20 +127,55 @@ export class DatabaseStorage implements IStorage {
       .insert(maintenanceTasks)
       .values({
         ...task,
-        weatherDependency: task.weatherDependency || "anytime"
+        weatherDependency: task.weatherDependency || "anytime",
+        category: task.category || "general"
       })
       .returning();
     return newTask;
   }
 
   async getTasks(): Promise<MaintenanceTask[]> {
-    return await db.select().from(maintenanceTasks);
+    return await db
+      .select()
+      .from(maintenanceTasks)
+      .orderBy(maintenanceTasks.frequency, maintenanceTasks.order);
   }
 
   async updateTaskOrder(id: number, order: number): Promise<void> {
-    await db.update(maintenanceTasks)
+    await db
+      .update(maintenanceTasks)
       .set({ order })
       .where(eq(maintenanceTasks.id, id));
+  }
+
+  async completeTask(id: number, userId: number): Promise<void> {
+    const now = new Date();
+    await db
+      .update(maintenanceTasks)
+      .set({
+        completedAt: now,
+        completedBy: userId,
+        lastCompletedAt: now
+      })
+      .where(eq(maintenanceTasks.id, id));
+  }
+
+  async uncompleteTask(id: number): Promise<void> {
+    await db
+      .update(maintenanceTasks)
+      .set({
+        completedAt: null,
+        completedBy: null
+      })
+      .where(eq(maintenanceTasks.id, id));
+  }
+
+  async getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]> {
+    return await db
+      .select()
+      .from(maintenanceTasks)
+      .where(eq(maintenanceTasks.frequency, frequency))
+      .orderBy(maintenanceTasks.order);
   }
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {

@@ -103,12 +103,19 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   frequency: text("frequency", {
-    enum: ["daily", "weekly", "monthly"]
+    enum: ["morning", "evening", "weekly", "monthly"]
+  }).notNull(),
+  category: text("category", {
+    enum: ["general", "equipment", "cleaning", "inspection"]
   }).notNull(),
   weatherDependency: text("weather_dependency", {
-    enum: ["rainy", "not_rainy", "anytime"]
+    enum: ["rainy", "not_rainy", "temperature_above_5", "anytime"]
   }).notNull().default("anytime"),
   order: integer("order").notNull(),
+  notes: text("notes"),
+  completedAt: timestamp("completed_at"),
+  completedBy: integer("completed_by").references(() => users.id),
+  lastCompletedAt: timestamp("last_completed_at"),
 });
 
 export const carwashCodes = pgTable("carwash_codes", {
@@ -179,7 +186,10 @@ export const insertReportSchema = createInsertSchema(reports).extend({
     })
   ])
 });
-export const insertTaskSchema = createInsertSchema(maintenanceTasks);
+export const insertTaskSchema = createInsertSchema(maintenanceTasks).extend({
+  completedAt: z.string().optional(),
+  lastCompletedAt: z.string().optional(),
+});
 export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
   expiresAt: z.string(),
 });

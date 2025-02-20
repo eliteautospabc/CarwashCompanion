@@ -338,49 +338,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const initialTasks = [
-      // Morning Tasks
       {
-        name: "Clean bay floors",
-        frequency: "morning",
-        category: "Self-Serve/Vacuum",
+        name: "Morning Equipment Check",
+        frequency: "morning" as const,
+        category: "Maintenance" as const,
+        weatherDependency: "anytime" as const,
         order: 1,
-        weatherDependency: "anytime",
-        notes: "Sweep and remove debris from all self-serve bays"
+        notes: "Check all equipment functionality and safety features"
       },
       {
-        name: "Check equipment functionality",
-        frequency: "morning",
-        category: "Maintenance",
+        name: "Bay Cleaning",
+        frequency: "morning" as const,
+        category: "Self-Serve/Vacuum" as const,
+        weatherDependency: "anytime" as const,
         order: 2,
-        weatherDependency: "anytime",
-        notes: "Test all self-serve equipment for proper operation"
+        notes: "Clean all self-serve bays and vacuum stations"
       },
-      // Evening Tasks
       {
-        name: "Inspect vacuum stations",
-        frequency: "evening",
-        category: "Self-Serve/Vacuum",
+        name: "Evening Equipment Inspection",
+        frequency: "evening" as const,
+        category: "Maintenance" as const,
+        weatherDependency: "anytime" as const,
         order: 1,
-        weatherDependency: "anytime",
-        notes: "Check vacuum functionality and empty bins"
+        notes: "Inspect equipment for any issues from day's operation"
       },
-      // Weekly Tasks
       {
-        name: "Deep clean automatic wash bay",
-        frequency: "weekly",
-        category: "Re-Wash",
+        name: "Automatic Wash Maintenance",
+        frequency: "weekly" as const,
+        category: "Re-Wash" as const,
+        weatherDependency: "not_rainy" as const,
         order: 1,
-        weatherDependency: "not_rainy",
-        notes: "Thorough cleaning of automatic wash bay and equipment"
+        notes: "Full maintenance check of automatic wash systems"
       },
-      // Monthly Tasks
       {
-        name: "Equipment maintenance check",
-        frequency: "monthly",
-        category: "Maintenance",
+        name: "Monthly Deep Clean",
+        frequency: "monthly" as const,
+        category: "Maintenance" as const,
+        weatherDependency: "anytime" as const,
         order: 1,
-        weatherDependency: "anytime",
-        notes: "Comprehensive inspection of all equipment"
+        notes: "Comprehensive cleaning and maintenance of all systems"
       }
     ];
 

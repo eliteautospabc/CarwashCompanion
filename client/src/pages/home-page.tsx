@@ -39,6 +39,7 @@ export default function HomePage() {
                 <>
                   <TabsTrigger value="reports">Reports</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
+                  <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
                 </>
               )}
             </TabsList>
@@ -58,22 +59,13 @@ export default function HomePage() {
                   <ReportsDashboard />
                 </TabsContent>
                 <TabsContent value="users">
-                  <Tabs defaultValue="users">
-                    <TabsList className="mb-4">
-                      <TabsTrigger value="users">Users</TabsTrigger>
-                      <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="users">
-                      <UserManagement />
-                    </TabsContent>
-                    <TabsContent value="maintenance">
-                      <div className="space-y-6">
-                        <SiteMaintenance />
-                        <Checklist />
-                      </div>
-                    </TabsContent>
-                  </Tabs>
+                  <UserManagement />
+                </TabsContent>
+                <TabsContent value="maintenance">
+                  <div className="space-y-6">
+                    <SiteMaintenance />
+                    <Checklist />
+                  </div>
                 </TabsContent>
               </>
             )}

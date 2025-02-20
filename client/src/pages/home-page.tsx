@@ -68,7 +68,10 @@ export default function HomePage() {
                       <UserManagement />
                     </TabsContent>
                     <TabsContent value="maintenance">
-                      <SiteMaintenance />
+                      <div className="space-y-6">
+                        <SiteMaintenance />
+                        <Checklist />
+                      </div>
                     </TabsContent>
                   </Tabs>
                 </TabsContent>

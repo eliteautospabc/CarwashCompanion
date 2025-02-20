@@ -47,9 +47,9 @@ const ownerLinks = [
     label: "Site Maintenance"
   },
   { 
-    href: "/settings", 
+    href: "/users", 
     icon: Settings, 
-    label: "Settings" 
+    label: "Users" 
   },
 ];
 

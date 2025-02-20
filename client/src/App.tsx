@@ -70,6 +70,14 @@ function Router() {
         )} 
       />
       <ProtectedRoute 
+        path="/codes" 
+        component={() => (
+          <AppLayout>
+            <CodeManagement />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
         path="/site-maintenance" 
         component={() => (
           <AppLayout>
@@ -82,14 +90,6 @@ function Router() {
         component={() => (
           <AppLayout>
             <UserManagement />
-          </AppLayout>
-        )} 
-      />
-      <ProtectedRoute 
-        path="/codes" 
-        component={() => (
-          <AppLayout>
-            <CodeManagement />
           </AppLayout>
         )} 
       />

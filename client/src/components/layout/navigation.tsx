@@ -61,6 +61,7 @@ const ownerLinks = [
 export default function Navigation() {
   const { user } = useAuth();
   const [location] = useLocation();
+  console.log("Current user role:", user?.role); // Debug log
   const links = user?.role === "owner" ? ownerLinks : staffLinks;
 
   return (

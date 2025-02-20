@@ -93,6 +93,14 @@ function Router() {
           </AppLayout>
         )} 
       />
+      <ProtectedRoute 
+        path="/settings" 
+        component={() => (
+          <AppLayout>
+            <div>Settings Page</div>
+          </AppLayout>
+        )} 
+      />
       <Route component={NotFound} />
     </Switch>
   );

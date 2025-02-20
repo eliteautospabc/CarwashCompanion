@@ -30,11 +30,17 @@ export interface IStorage {
 
   // Maintenance operations
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
+  updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask>;
+  deleteTask(id: number): Promise<void>;
   getTasks(): Promise<MaintenanceTask[]>;
-  updateTaskOrder(id: number, order: number): Promise<void>;
+  getTasksByCategory(category: string): Promise<MaintenanceTask[]>;
+  getOverdueTasks(): Promise<MaintenanceTask[]>;
+  resetCompletedTasks(frequency: string): Promise<void>;
+  markTaskOverdue(id: number): Promise<void>;
   completeTask(id: number, userId: number): Promise<void>;
   uncompleteTask(id: number): Promise<void>;
   getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]>;
+  updateTaskOrder(id: number, order: number): Promise<void>;
 
   // Code operations
   createCode(code: InsertCarwashCode): Promise<CarwashCode>;
@@ -128,17 +134,74 @@ export class DatabaseStorage implements IStorage {
       .values({
         ...task,
         weatherDependency: task.weatherDependency || "anytime",
-        category: task.category || "general"
+        category: task.category || "general",
+        lastResetAt: new Date()
       })
       .returning();
     return newTask;
+  }
+
+  async updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask> {
+    const [task] = await db
+      .update(maintenanceTasks)
+      .set(data)
+      .where(eq(maintenanceTasks.id, id))
+      .returning();
+    return task;
+  }
+
+  async deleteTask(id: number): Promise<void> {
+    await db.delete(maintenanceTasks).where(eq(maintenanceTasks.id, id));
   }
 
   async getTasks(): Promise<MaintenanceTask[]> {
     return await db
       .select()
       .from(maintenanceTasks)
+      .orderBy(maintenanceTasks.category, maintenanceTasks.frequency, maintenanceTasks.order);
+  }
+
+  async getTasksByCategory(category: string): Promise<MaintenanceTask[]> {
+    return await db
+      .select()
+      .from(maintenanceTasks)
+      .where(eq(maintenanceTasks.category, category))
       .orderBy(maintenanceTasks.frequency, maintenanceTasks.order);
+  }
+
+  async getOverdueTasks(): Promise<MaintenanceTask[]> {
+    return await db
+      .select()
+      .from(maintenanceTasks)
+      .where(eq(maintenanceTasks.isOverdue, true));
+  }
+
+  async resetCompletedTasks(frequency: string): Promise<void> {
+    const now = new Date();
+    await db
+      .update(maintenanceTasks)
+      .set({
+        completedAt: null,
+        completedBy: null,
+        lastResetAt: now,
+        isOverdue: false
+      })
+      .where(eq(maintenanceTasks.frequency, frequency));
+  }
+
+  async markTaskOverdue(id: number): Promise<void> {
+    await db
+      .update(maintenanceTasks)
+      .set({ isOverdue: true })
+      .where(eq(maintenanceTasks.id, id));
+  }
+
+  async getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]> {
+    return await db
+      .select()
+      .from(maintenanceTasks)
+      .where(eq(maintenanceTasks.frequency, frequency))
+      .orderBy(maintenanceTasks.order);
   }
 
   async updateTaskOrder(id: number, order: number): Promise<void> {
@@ -147,7 +210,6 @@ export class DatabaseStorage implements IStorage {
       .set({ order })
       .where(eq(maintenanceTasks.id, id));
   }
-
   async completeTask(id: number, userId: number): Promise<void> {
     const now = new Date();
     await db
@@ -168,14 +230,6 @@ export class DatabaseStorage implements IStorage {
         completedBy: null
       })
       .where(eq(maintenanceTasks.id, id));
-  }
-
-  async getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]> {
-    return await db
-      .select()
-      .from(maintenanceTasks)
-      .where(eq(maintenanceTasks.frequency, frequency))
-      .orderBy(maintenanceTasks.order);
   }
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {

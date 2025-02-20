@@ -106,7 +106,7 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
     enum: ["morning", "evening", "weekly", "monthly"]
   }).notNull(),
   category: text("category", {
-    enum: ["general", "equipment", "cleaning", "inspection"]
+    enum: ["general", "equipment", "cleaning", "inspection", "special"]
   }).notNull(),
   weatherDependency: text("weather_dependency", {
     enum: ["rainy", "not_rainy", "temperature_above_5", "anytime"]
@@ -116,6 +116,8 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   completedAt: timestamp("completed_at"),
   completedBy: integer("completed_by").references(() => users.id),
   lastCompletedAt: timestamp("last_completed_at"),
+  lastResetAt: timestamp("last_reset_at"),
+  isOverdue: boolean("is_overdue").default(false),
 });
 
 export const carwashCodes = pgTable("carwash_codes", {
@@ -189,6 +191,8 @@ export const insertReportSchema = createInsertSchema(reports).extend({
 export const insertTaskSchema = createInsertSchema(maintenanceTasks).extend({
   completedAt: z.string().optional(),
   lastCompletedAt: z.string().optional(),
+  lastResetAt: z.string().optional(),
+  isOverdue: z.boolean().optional()
 });
 export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
   expiresAt: z.string(),

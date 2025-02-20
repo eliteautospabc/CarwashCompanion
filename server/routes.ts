@@ -199,6 +199,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(tasks);
   });
 
+  // New task management endpoints
+  app.patch("/api/tasks/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    const taskId = parseInt(req.params.id);
+    const task = await storage.updateTask(taskId, req.body);
+    res.json(task);
+  });
+
+  app.delete("/api/tasks/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    const taskId = parseInt(req.params.id);
+    await storage.deleteTask(taskId);
+    res.sendStatus(200);
+  });
+
+  app.get("/api/tasks/overdue", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const tasks = await storage.getOverdueTasks();
+    res.json(tasks);
+  });
+
+  app.get("/api/tasks/category/:category", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const tasks = await storage.getTasksByCategory(req.params.category);
+    res.json(tasks);
+  });
+
+  // Add a cron-like endpoint to reset tasks
+  app.post("/api/tasks/reset/:frequency", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    await storage.resetCompletedTasks(req.params.frequency);
+    res.sendStatus(200);
+  });
+
+
   // Carwash Codes
   app.post("/api/codes", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {

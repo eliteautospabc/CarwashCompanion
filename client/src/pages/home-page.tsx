@@ -30,13 +30,14 @@ export default function HomePage() {
         <Navigation />
         <main className="mt-6">
           <Tabs defaultValue="maintenance">
-            <TabsList className="w-full justify-start">
-              <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
+            <TabsList>
+              <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              {isOwner && <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>}
+              {isOwner && <TabsTrigger value="reports">Reports</TabsTrigger>}
             </TabsList>
+
             <TabsContent value="maintenance">
               <Checklist />
             </TabsContent>

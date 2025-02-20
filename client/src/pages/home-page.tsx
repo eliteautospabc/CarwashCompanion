@@ -31,15 +31,17 @@ export default function HomePage() {
         <Navigation />
         <main className="mt-6">
           <Tabs defaultValue="rewash">
-            <TabsList>
+            <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
+              <TabsTrigger value="maintenance" className={!isOwner ? "hidden" : ""}>
+                Maintenance Tasks
+              </TabsTrigger>
               {isOwner && (
                 <>
                   <TabsTrigger value="reports">Reports</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
-                  <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
                 </>
               )}
             </TabsList>
@@ -53,6 +55,18 @@ export default function HomePage() {
             <TabsContent value="repairs">
               <RepairsForm />
             </TabsContent>
+            <TabsContent value="maintenance">
+              {isOwner ? (
+                <div className="space-y-6">
+                  <SiteMaintenance />
+                  <Checklist />
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  Only owners can access maintenance tasks.
+                </div>
+              )}
+            </TabsContent>
             {isOwner && (
               <>
                 <TabsContent value="reports">
@@ -60,12 +74,6 @@ export default function HomePage() {
                 </TabsContent>
                 <TabsContent value="users">
                   <UserManagement />
-                </TabsContent>
-                <TabsContent value="maintenance">
-                  <div className="space-y-6">
-                    <SiteMaintenance />
-                    <Checklist />
-                  </div>
                 </TabsContent>
               </>
             )}

@@ -5,9 +5,9 @@ import * as schema from "@shared/schema";
 
 // Configure WebSocket for Neon serverless
 neonConfig.webSocketConstructor = ws;
-neonConfig.useSecureWebSocket = true; // Enable secure WebSocket
+neonConfig.useSecureWebSocket = true;
 neonConfig.pipelineTLS = true;
-neonConfig.pipelineConnect = true;
+neonConfig.pipelineConnect = "password";
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -15,19 +15,38 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Create connection pool with proper error handling
+// Create connection pool with proper error handling and reconnection settings
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  max: 10, // Reduce max connections
+  idleTimeoutMillis: 10000, // Reduce idle timeout
+  connectionTimeoutMillis: 5000, // Increase connection timeout
+  maxRetries: 3, // Add retry attempts
+  keepAlive: true // Enable connection keep-alive
 });
 
 // Add error handling for the pool
 pool.on('error', (err) => {
   console.error('Unexpected error on idle client', err);
-  process.exit(-1);
+  // Don't exit process, just log the error
+});
+
+pool.on('connect', () => {
+  console.log('New client connected to database');
 });
 
 // Initialize Drizzle with the pool and schema
 export const db = drizzle(pool, { schema });
+
+// Export a function to check database connectivity
+export async function checkDatabaseConnection() {
+  try {
+    const client = await pool.connect();
+    console.log('Database connection successful');
+    client.release();
+    return true;
+  } catch (error) {
+    console.error('Database connection failed:', error);
+    return false;
+  }
+}

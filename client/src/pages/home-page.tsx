@@ -18,6 +18,7 @@ import Checklist from "@/components/maintenance/checklist";
 import UserManagement from "@/components/users/user-management";
 import { type Report, type CarwashCode } from "@shared/schema";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
+import SiteMaintenance from "@/components/maintenance/site-maintenance";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -67,7 +68,7 @@ export default function HomePage() {
                         <UserManagement />
                       </TabsContent>
                       <TabsContent value="maintenance">
-                        <Checklist />
+                        <SiteMaintenance />
                       </TabsContent>
                     </Tabs>
                   </div>

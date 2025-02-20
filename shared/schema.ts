@@ -116,7 +116,7 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   completedAt: timestamp("completed_at"),
   completedBy: integer("completed_by").references(() => users.id),
   lastCompletedAt: timestamp("last_completed_at"),
-  lastResetAt: timestamp("last_reset_at"),
+  lastResetAt: timestamp("last_reset_at").notNull(),
   isOverdue: boolean("is_overdue").default(false),
 });
 

@@ -29,7 +29,7 @@ export default function HomePage() {
         <Navigation />
         <main className="mt-6">
           {user?.role === "owner" ? (
-            <OwnerDashboard />
+            <ReportsDashboard />
           ) : (
             <StaffDashboard />
           )}
@@ -61,28 +61,5 @@ function StaffDashboard() {
         <Checklist />
       </TabsContent>
     </Tabs>
-  );
-}
-
-function OwnerDashboard() {
-  return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Owner Account (Reports & Management)</h1>
-
-      <Tabs defaultValue="reports">
-        <TabsList>
-          <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
-          <TabsTrigger value="users">User Management</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="reports">
-          <ReportsDashboard />
-        </TabsContent>
-
-        <TabsContent value="users">
-          <UserManagement />
-        </TabsContent>
-      </Tabs>
-    </div>
   );
 }

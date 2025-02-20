@@ -72,7 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reports
-  app.post("/api/reports", upload.array('images'), async (req: MulterRequest, res) => { //Type added here
+  app.post("/api/reports", upload.array('images'), async (req: MulterRequest, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
@@ -329,6 +329,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.sendStatus(200);
     });
+  });
+
+  // Initialize maintenance tasks if none exist
+  app.post("/api/tasks/initialize", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    const initialTasks = [
+      // Morning Tasks
+      {
+        name: "Clean bay floors",
+        frequency: "morning",
+        category: "Self-Serve/Vacuum",
+        order: 1,
+        weatherDependency: "anytime",
+        notes: "Sweep and remove debris from all self-serve bays"
+      },
+      {
+        name: "Check equipment functionality",
+        frequency: "morning",
+        category: "Maintenance",
+        order: 2,
+        weatherDependency: "anytime",
+        notes: "Test all self-serve equipment for proper operation"
+      },
+      // Evening Tasks
+      {
+        name: "Inspect vacuum stations",
+        frequency: "evening",
+        category: "Self-Serve/Vacuum",
+        order: 1,
+        weatherDependency: "anytime",
+        notes: "Check vacuum functionality and empty bins"
+      },
+      // Weekly Tasks
+      {
+        name: "Deep clean automatic wash bay",
+        frequency: "weekly",
+        category: "Re-Wash",
+        order: 1,
+        weatherDependency: "not_rainy",
+        notes: "Thorough cleaning of automatic wash bay and equipment"
+      },
+      // Monthly Tasks
+      {
+        name: "Equipment maintenance check",
+        frequency: "monthly",
+        category: "Maintenance",
+        order: 1,
+        weatherDependency: "anytime",
+        notes: "Comprehensive inspection of all equipment"
+      }
+    ];
+
+    try {
+      await Promise.all(initialTasks.map(task => storage.createTask(task)));
+      res.status(201).json({ message: "Initial tasks created successfully" });
+    } catch (error: any) {
+      console.error("Error creating initial tasks:", error);
+      res.status(500).json({ message: "Failed to create initial tasks" });
+    }
   });
 
   const httpServer = createServer(app);

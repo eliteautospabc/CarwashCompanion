@@ -35,9 +35,7 @@ export default function HomePage() {
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              <TabsTrigger value="maintenance" className={!isOwner ? "hidden" : ""}>
-                Maintenance Tasks
-              </TabsTrigger>
+              <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
               {isOwner && (
                 <>
                   <TabsTrigger value="reports">Reports</TabsTrigger>

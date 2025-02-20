@@ -42,14 +42,14 @@ const ownerLinks = [
     label: "Code Database" 
   },
   {
-    href: "/users",
-    icon: Users,
-    label: "User Management"
-  },
-  {
     href: "/site-maintenance",
     icon: ClipboardList,
     label: "Site Maintenance"
+  },
+  {
+    href: "/users",
+    icon: Users,
+    label: "User Management"
   },
   { 
     href: "/settings", 

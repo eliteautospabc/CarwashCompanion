@@ -1,0 +1,67 @@
+Job Tasks
+1.	Have following items listed where User can tick off as completed.
+•	The owner should have the ability to add, delete, and edit tasks.
+•	Tasks should be organized in categories (Morning, Evening, Weekly, Monthly and Special Duties).
+2.	Have date and time stamp on when task has been completed next to task
+3.	User is able to uncomplete task where completed date and time will be removed 
+•	They can re-submit once completed
+4.	Each task to have time stamp when task is completed
+5.	Do not send reports on each time tasks are completed
+•	One final report will be sent at end of day at 8PM local time Explicitly state that if tasks are completed after 8 PM local time, they will be included in the next day's Job Tasks report.
+6.	The Owner can view status live
+
+
+
+
+
+
+
+
+
+
+•	Subheading: Morning
+•	Turn on alarm
+•	Open Automatic Entrance & Exit Doors if local Temperate is more than 5 degrees Celsius
+•	Input Daily Count for Change Machine & ATM
+•	Check equipment room for air leaks & water leaks
+•	Check Automatic Washes for air leaks & water leaks
+•	Make Note in italic under task “Make report if a problem”
+•	Check & Clean any garbage around Site, Vacuums Stations and Electric Chargers
+•	Check Self Serve – Wash bays, bays and remove any garbage (including brush holder)
+•	Check Self Serve hoses and brushes to ensure they are clean and not worn out.
+•	Make Note in italic under task “Make report if they need replacing”
+•	Check Vacuum and Fragrance Hoses they are clean and not worn out.
+•	Make Note in italic under task “Make report if they need replacing”
+•	Check Electric Car Charger lines they are clean
+•	Empty trash cans if needed
+•	Wipe vacuums stations and organize and hang all hoses
+•	Clean Vending Machine glass
+•	Inspect first few Touchless washes to ensure it is running correctly
+•	Inspect first few Feather-Touch washes to ensure it is running correctly
+•	Sweep any dirt around site and throw away
+•	Subheading: Evening
+•	Check Equipment Room & Automatic washes for quick visual
+•	Check & Clean any garbage around Site, Vacuums Stations and Electric Chargers
+•	Check & Clean Self Serve bays – Wash bays, bays and remove any garbage (including brush holder)
+•	Sweep any dirt around site and throw away
+•	Empty trash cans if needed
+•	Organize Vacuum and Self-Serve hoses
+•	Close Automatic Doors
+•	Turn on Alarm and lock doors
+•	Subheading: Weekly
+•	Check Vending Machine and fill products
+•	Clean vacuum filters & empty debris pails
+•	Drain Compressor
+•	Check Level of Soap product
+•	Make Note in italic under task “Make report if they need replacing”
+•	Check if there is any paper jam in Automatic carwash
+•	Test Self-Serve functions in each bay to ensure they work
+•	Make Note in italic under task “Make report if they need replacing”
+•	Test Vacuum and Fragrance to ensure they work
+•	Make Note in italic under task “Make report if they need replacing”
+•	Wash Automatic Bays floors and walls
+•	Touchless
+•	Feather-Touch
+•	Subheading: Monthly
+•	Wash parking lot
+•	Sweep Curbs

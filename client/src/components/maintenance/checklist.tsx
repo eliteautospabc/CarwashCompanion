@@ -11,7 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
-import { Thermometer, Clock, User } from "lucide-react";
+import { Thermometer, Clock, User, AlertCircle, Plus, Pencil, Trash } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export default function Checklist() {
   const { toast } = useToast();
@@ -40,13 +42,36 @@ export default function Checklist() {
     },
   });
 
-  const tasksByFrequency = tasks?.reduce((acc: any, task) => {
-    if (!acc[task.frequency]) {
-      acc[task.frequency] = [];
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/tasks/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Success",
+        description: "Task deleted successfully",
+      });
+    },
+  });
+
+  // Group tasks by category first, then by frequency
+  const tasksByCategory = tasks?.reduce((acc: any, task) => {
+    if (!acc[task.category]) {
+      acc[task.category] = {
+        tasks: [],
+        incomplete: 0
+      };
     }
-    acc[task.frequency].push(task);
+    acc[task.category].tasks.push(task);
+    if (!task.completedAt) {
+      acc[task.category].incomplete++;
+    }
     return acc;
   }, {});
+
+  const frequencies = ["morning", "evening", "weekly", "monthly"];
+  const categories = ["general", "equipment", "cleaning", "inspection", "special"];
 
   const renderTaskNote = (note: string) => {
     if (!note) return null;
@@ -70,51 +95,131 @@ export default function Checklist() {
     );
   };
 
+  const isTaskOverdue = (task: any) => {
+    return task.isOverdue || (
+      !task.completedAt && 
+      task.lastResetAt && 
+      new Date(task.lastResetAt).getDate() < new Date().getDate()
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <Accordion type="single" collapsible>
-        {["morning", "evening", "weekly", "monthly"].map((frequency) => (
-          <AccordionItem key={frequency} value={frequency}>
-            <AccordionTrigger className="capitalize">
-              {frequency} Tasks
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="space-y-4">
-                {tasksByFrequency?.[frequency]?.map((task: any) => (
-                  <div key={task.id} className="space-y-2">
-                    <div className="flex items-start space-x-2">
-                      <Checkbox
-                        checked={!!task.completedAt}
-                        onCheckedChange={(checked) =>
-                          updateMutation.mutate({
-                            id: task.id,
-                            completed: !!checked,
-                          })
-                        }
-                        disabled={updateMutation.isPending}
-                      />
-                      <div className="flex-1">
-                        <span className="flex-1">{task.name}</span>
-                        {task.weatherDependency !== "anytime" && (
-                          <div className="flex items-center text-sm text-muted-foreground mt-1">
-                            {task.weatherDependency === "temperature_above_5" && (
-                              <>
-                                <Thermometer className="h-4 w-4 mr-1" />
-                                <span>Only when temperature is above 5°C</span>
-                              </>
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Maintenance Tasks</h2>
+        {user?.role === "owner" && (
+          <Button className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Task
+          </Button>
+        )}
+      </div>
+
+      <Accordion type="single" collapsible className="space-y-4">
+        {categories.map((category) => {
+          const categoryTasks = tasksByCategory?.[category];
+          if (!categoryTasks?.tasks.length) return null;
+
+          return (
+            <AccordionItem key={category} value={category} className="border rounded-lg p-2">
+              <AccordionTrigger className="flex items-center justify-between px-4">
+                <div className="flex items-center gap-4">
+                  <span className="capitalize font-semibold">{category}</span>
+                  {categoryTasks.incomplete > 0 && (
+                    <Badge variant="destructive" className="ml-2">
+                      {categoryTasks.incomplete} incomplete
+                    </Badge>
+                  )}
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-6 p-4">
+                  {frequencies.map((frequency) => {
+                    const frequencyTasks = categoryTasks.tasks.filter(
+                      (t: any) => t.frequency === frequency
+                    );
+                    if (!frequencyTasks.length) return null;
+
+                    return (
+                      <div key={frequency} className="space-y-4">
+                        <h3 className="capitalize font-medium text-sm text-muted-foreground">
+                          {frequency} Tasks
+                        </h3>
+                        {frequencyTasks.map((task: any) => (
+                          <div 
+                            key={task.id} 
+                            className={cn(
+                              "space-y-2 p-4 rounded-lg border",
+                              isTaskOverdue(task) && "bg-red-50 border-red-200"
                             )}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start space-x-2">
+                                <Checkbox
+                                  checked={!!task.completedAt}
+                                  onCheckedChange={(checked) =>
+                                    updateMutation.mutate({
+                                      id: task.id,
+                                      completed: !!checked,
+                                    })
+                                  }
+                                  disabled={updateMutation.isPending}
+                                />
+                                <div className="flex-1">
+                                  <span className={cn(
+                                    "flex-1",
+                                    isTaskOverdue(task) && "font-bold"
+                                  )}>
+                                    {task.name}
+                                    {isTaskOverdue(task) && (
+                                      <span className="text-red-500 ml-2">
+                                        (Incomplete Task)
+                                      </span>
+                                    )}
+                                  </span>
+                                  {task.weatherDependency !== "anytime" && (
+                                    <div className="flex items-center text-sm text-muted-foreground mt-1">
+                                      {task.weatherDependency === "temperature_above_5" && (
+                                        <>
+                                          <Thermometer className="h-4 w-4 mr-1" />
+                                          <span>Only when temperature is above 5°C</span>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                  {renderTaskNote(task.notes)}
+                                  {renderTaskMetadata(task)}
+                                </div>
+                              </div>
+                              {user?.role === "owner" && (
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => {/* TODO: Implement edit */}}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => deleteMutation.mutate(task.id)}
+                                  >
+                                    <Trash className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        )}
-                        {renderTaskNote(task.notes)}
-                        {renderTaskMetadata(task)}
+                        ))}
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
+                    );
+                  })}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          );
+        })}
       </Accordion>
     </div>
   );

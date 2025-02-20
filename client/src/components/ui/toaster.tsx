@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/toast"
 
 export function Toaster() {
-  const { toasts } = useToast()
+  const { state: { toasts } } = useToast()
 
   return (
     <ToastProvider>

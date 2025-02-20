@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/hooks/use-auth";
+import { ToastProvider } from "@/hooks/use-toast";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import { AppLayout } from "@/components/layout/app-layout";
@@ -91,10 +92,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Router />
-        <Toaster />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <Router />
+          <Toaster />
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

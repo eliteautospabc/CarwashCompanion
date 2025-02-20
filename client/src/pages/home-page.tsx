@@ -29,19 +29,17 @@ export default function HomePage() {
       <div className="container mx-auto px-4 py-6">
         <Navigation />
         <main className="mt-6">
-          <Tabs defaultValue={isOwner ? "reports" : "rewash"}>
+          <Tabs defaultValue="maintenance">
             <TabsList className="w-full justify-start">
-              {isOwner && <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>}
+              <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
+              {isOwner && <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>}
             </TabsList>
-            {isOwner && (
-              <TabsContent value="reports">
-                <ReportsDashboard />
-              </TabsContent>
-            )}
+            <TabsContent value="maintenance">
+              <Checklist />
+            </TabsContent>
             <TabsContent value="rewash">
               <RewashForm />
             </TabsContent>
@@ -51,9 +49,11 @@ export default function HomePage() {
             <TabsContent value="repairs">
               <RepairsForm />
             </TabsContent>
-            <TabsContent value="maintenance">
-              <Checklist />
-            </TabsContent>
+            {isOwner && (
+              <TabsContent value="reports">
+                <ReportsDashboard />
+              </TabsContent>
+            )}
           </Tabs>
         </main>
       </div>

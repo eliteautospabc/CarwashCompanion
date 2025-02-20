@@ -21,6 +21,7 @@ import ReportsDashboard from "@/components/reports/reports-dashboard";
 
 export default function HomePage() {
   const { user } = useAuth();
+  const isOwner = user?.role === "owner";
 
   return (
     <div className="min-h-screen bg-background">
@@ -28,38 +29,34 @@ export default function HomePage() {
       <div className="container mx-auto px-4 py-6">
         <Navigation />
         <main className="mt-6">
-          {user?.role === "owner" ? (
-            <ReportsDashboard />
-          ) : (
-            <StaffDashboard />
-          )}
+          <Tabs defaultValue={isOwner ? "reports" : "rewash"}>
+            <TabsList className="w-full justify-start">
+              {isOwner && <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>}
+              <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
+              <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
+              <TabsTrigger value="repairs">Repairs</TabsTrigger>
+              <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
+            </TabsList>
+            {isOwner && (
+              <TabsContent value="reports">
+                <ReportsDashboard />
+              </TabsContent>
+            )}
+            <TabsContent value="rewash">
+              <RewashForm />
+            </TabsContent>
+            <TabsContent value="self-serve">
+              <SelfServeForm />
+            </TabsContent>
+            <TabsContent value="repairs">
+              <RepairsForm />
+            </TabsContent>
+            <TabsContent value="maintenance">
+              <Checklist />
+            </TabsContent>
+          </Tabs>
         </main>
       </div>
     </div>
-  );
-}
-
-function StaffDashboard() {
-  return (
-    <Tabs defaultValue="rewash">
-      <TabsList className="w-full justify-start">
-        <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
-        <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
-        <TabsTrigger value="repairs">Repairs</TabsTrigger>
-        <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-      </TabsList>
-      <TabsContent value="rewash">
-        <RewashForm />
-      </TabsContent>
-      <TabsContent value="self-serve">
-        <SelfServeForm />
-      </TabsContent>
-      <TabsContent value="repairs">
-        <RepairsForm />
-      </TabsContent>
-      <TabsContent value="maintenance">
-        <Checklist />
-      </TabsContent>
-    </Tabs>
   );
 }

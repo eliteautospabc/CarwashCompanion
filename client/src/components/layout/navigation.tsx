@@ -1,5 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { 
   Car, Wind, Wrench, 
@@ -55,13 +55,19 @@ const ownerLinks = [
 
 export default function Navigation() {
   const { user } = useAuth();
+  const [location] = useLocation();
   const links = user?.role === "owner" ? ownerLinks : staffLinks;
 
   return (
     <nav className="flex space-x-4 overflow-x-auto pb-2">
       {links.map(({ href, icon: Icon, label }) => (
         <Link key={href} href={href}>
-          <a className="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-accent transition-colors">
+          <a 
+            className={cn(
+              "flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-accent transition-colors",
+              location === href && "bg-accent"
+            )}
+          >
             <Icon className="h-5 w-5" />
             <span>{label}</span>
           </a>

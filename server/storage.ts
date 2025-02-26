@@ -21,53 +21,6 @@ import { pool } from "./db";
 
 const PostgresSessionStore = connectPg(session);
 
-export interface IStorage {
-  // User operations
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  getUsers(): Promise<User[]>;
-  updateUser(id: number, data: Partial<Omit<User, "id">>): Promise<User>;
-  deleteUser(id: number): Promise<void>;
-
-  // Report operations
-  createReport(report: InsertReport): Promise<Report>;
-  getReports(): Promise<Report[]>;
-  getReportById(id: number): Promise<Report | undefined>;
-  updateReportStatus(id: number, status: "pending" | "completed"): Promise<void>;
-
-  // Maintenance operations
-  createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
-  updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask>;
-  deleteTask(id: number): Promise<void>;
-  getTasks(): Promise<MaintenanceTask[]>;
-  getTasksByCategory(category: string): Promise<MaintenanceTask[]>;
-  getOverdueTasks(): Promise<MaintenanceTask[]>;
-  resetCompletedTasks(frequency: string): Promise<void>;
-  markTaskOverdue(id: number): Promise<void>;
-  completeTask(id: number, userId: number): Promise<void>;
-  uncompleteTask(id: number): Promise<void>;
-  getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]>;
-  updateTaskOrder(id: number, order: number): Promise<void>;
-  updateTaskPriority(id: number, priority: number): Promise<void>;
-  getTaskInformation(id: number): Promise<string | null>;
-  updateTaskInformation(id: number, information: string): Promise<void>;
-
-  // New maintenance report operations
-  createMaintenanceReport(date: Date): Promise<MaintenanceReport>;
-  getMaintenanceReport(date: Date): Promise<MaintenanceReport | undefined>;
-
-
-  // Code operations
-  createCode(code: InsertCarwashCode): Promise<CarwashCode>;
-  getCodes(status?: string): Promise<CarwashCode[]>;
-  useCode(id: number): Promise<void>;
-  archiveCode(id: number): Promise<void>;
-  updateCode(id: number, data: Partial<Omit<CarwashCode, "id" | "code">>): Promise<void>;
-
-  sessionStore: session.Store;
-}
-
 export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
@@ -146,7 +99,12 @@ export class DatabaseStorage implements IStorage {
 
   async createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask> {
     try {
-      console.log('Creating task:', task.name);
+      console.log('Creating task:', {
+        name: task.name,
+        frequency: task.frequency,
+        category: task.category
+      });
+
       const [newTask] = await db
         .insert(maintenanceTasks)
         .values({
@@ -156,15 +114,21 @@ export class DatabaseStorage implements IStorage {
           weatherDependency: task.weatherDependency || "anytime",
           order: task.order,
           notes: task.notes || null,
-          lastResetAt: new Date(),
-          isOverdue: false
+          lastResetAt: task.lastResetAt || new Date(),
+          isOverdue: false,
+          priority: task.priority || 0
         })
         .returning();
+
+      if (!newTask) {
+        throw new Error('Task creation failed - no task returned');
+      }
+
       console.log('Task created successfully:', newTask.name);
       return newTask;
     } catch (error) {
       console.error('Error creating task:', error);
-      throw error;
+      throw new Error(`Failed to create task ${task.name}: ${error.message}`);
     }
   }
 
@@ -187,6 +151,7 @@ export class DatabaseStorage implements IStorage {
         .select()
         .from(maintenanceTasks)
         .orderBy(maintenanceTasks.category, maintenanceTasks.frequency, maintenanceTasks.order);
+
       console.log('Retrieved tasks count:', tasks.length);
       return tasks;
     } catch (error) {

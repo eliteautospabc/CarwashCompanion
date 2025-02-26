@@ -22,13 +22,19 @@ export function Sidebar() {
 
   const isOwner = user?.role === "owner";
 
+  // Common navigation items for both staff and owner
+  const commonNav = [
+    { name: "General Maintenance", href: "/maintenance", icon: CheckSquare },
+  ];
+
+  // Staff-specific navigation items
   const staffNav = [
     { name: "Re-Wash Report", href: "/reports/rewash", icon: Car },
     { name: "Self-Serve Report", href: "/reports/self-serve", icon: Wind },
     { name: "Repairs Report", href: "/reports/repairs", icon: Wrench },
-    { name: "Maintenance", href: "/maintenance", icon: CheckSquare },
   ];
 
+  // Owner-specific navigation items
   const ownerNav = [
     { name: "Reports Dashboard", href: "/reports", icon: FileText },
     { name: "Code Database", href: "/codes", icon: KeyRound },
@@ -36,7 +42,8 @@ export function Sidebar() {
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 
-  const navigation = isOwner ? ownerNav : staffNav;
+  // Combine navigation items based on user role
+  const navigation = [...commonNav, ...(isOwner ? ownerNav : staffNav)];
 
   const handleLogout = () => {
     logout();

@@ -340,281 +340,331 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Check if tasks already exist
       const existingTasks = await storage.getTasks();
+      console.log('Existing tasks count:', existingTasks.length);
+
       if (existingTasks.length > 0) {
-        return res.status(200).json({ message: "Tasks already initialized" });
+        return res.status(200).json({ message: "Tasks already initialized", count: existingTasks.length });
       }
 
       const initialTasks = [
         // Morning Tasks
         {
           name: "Turn on alarm",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 1,
+          lastResetAt: new Date()
         },
         {
           name: "Open Automatic Entrance & Exit Doors",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "temperature_above_5" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "temperature_above_5",
           order: 2,
+          lastResetAt: new Date()
         },
         {
           name: "Input Daily Count for Change Machine & ATM",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 3,
+          lastResetAt: new Date()
         },
         {
           name: "Check equipment room for air leaks & water leaks",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 4,
-          notes: "Make report if a problem"
+          notes: "Make report if a problem",
+          lastResetAt: new Date()
         },
         {
           name: "Check Automatic Washes for air leaks & water leaks",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 5,
-          notes: "Make report if a problem"
+          notes: "Make report if a problem",
+          lastResetAt: new Date()
         },
         {
           name: "Check & Clean Site, Vacuum Stations and Electric Chargers",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 6,
+          lastResetAt: new Date()
         },
         {
           name: "Check Self Serve bays and remove garbage",
-          frequency: "morning" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 7,
-          notes: "Including brush holder"
+          notes: "Including brush holder",
+          lastResetAt: new Date()
         },
         {
           name: "Check Self Serve hoses and brushes",
-          frequency: "morning" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 8,
-          notes: "Make report if they need replacing"
+          notes: "Make report if they need replacing",
+          lastResetAt: new Date()
         },
         {
           name: "Check Vacuum and Fragrance Hoses",
-          frequency: "morning" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 9,
-          notes: "Make report if they need replacing"
+          notes: "Make report if they need replacing",
+          lastResetAt: new Date()
         },
         {
           name: "Check Electric Car Charger lines",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 10,
+          lastResetAt: new Date()
         },
         {
           name: "Empty trash cans",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 11,
+          lastResetAt: new Date()
         },
         {
           name: "Wipe vacuum stations and organize hoses",
-          frequency: "morning" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 12,
+          lastResetAt: new Date()
         },
         {
           name: "Clean Vending Machine glass",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 13,
+          lastResetAt: new Date()
         },
         {
           name: "Inspect first few Touchless washes",
-          frequency: "morning" as const,
-          category: "Re-Wash" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Re-Wash",
+          weatherDependency: "anytime",
           order: 14,
+          lastResetAt: new Date()
         },
         {
           name: "Inspect first few Feather-Touch washes",
-          frequency: "morning" as const,
-          category: "Re-Wash" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Re-Wash",
+          weatherDependency: "anytime",
           order: 15,
+          lastResetAt: new Date()
         },
         {
           name: "Sweep site and dispose of dirt",
-          frequency: "morning" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "morning",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 16,
+          lastResetAt: new Date()
         },
 
         // Evening Tasks
         {
           name: "Check Equipment Room & Automatic washes",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 1,
-          notes: "Quick visual inspection"
+          notes: "Quick visual inspection",
+          lastResetAt: new Date()
         },
         {
           name: "Check & Clean Site, Vacuum Stations and Electric Chargers",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 2,
+          lastResetAt: new Date()
         },
         {
           name: "Check & Clean Self Serve bays",
-          frequency: "evening" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 3,
-          notes: "Including brush holder"
+          notes: "Including brush holder",
+          lastResetAt: new Date()
         },
         {
           name: "Sweep site and dispose of dirt",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 4,
+          lastResetAt: new Date()
         },
         {
           name: "Empty trash cans",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 5,
+          lastResetAt: new Date()
         },
         {
           name: "Organize Vacuum and Self-Serve hoses",
-          frequency: "evening" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 6,
+          lastResetAt: new Date()
         },
         {
           name: "Close Automatic Doors",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 7,
+          lastResetAt: new Date()
         },
         {
           name: "Turn on Alarm and lock doors",
-          frequency: "evening" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "evening",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 8,
+          lastResetAt: new Date()
         },
 
         // Weekly Tasks
         {
           name: "Check Vending Machine and fill products",
-          frequency: "weekly" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 1,
+          lastResetAt: new Date()
         },
         {
           name: "Clean vacuum filters & empty debris pails",
-          frequency: "weekly" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 2,
+          lastResetAt: new Date()
         },
         {
           name: "Drain Compressor",
-          frequency: "weekly" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 3,
+          lastResetAt: new Date()
         },
         {
           name: "Check Level of Soap product",
-          frequency: "weekly" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 4,
-          notes: "Make report if they need replacing"
+          notes: "Make report if they need replacing",
+          lastResetAt: new Date()
         },
         {
           name: "Check for paper jams in Automatic carwash",
-          frequency: "weekly" as const,
-          category: "Re-Wash" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Re-Wash",
+          weatherDependency: "anytime",
           order: 5,
+          lastResetAt: new Date()
         },
         {
           name: "Test Self-Serve functions in each bay",
-          frequency: "weekly" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 6,
-          notes: "Make report if they need replacing"
+          notes: "Make report if they need replacing",
+          lastResetAt: new Date()
         },
         {
           name: "Test Vacuum and Fragrance functionality",
-          frequency: "weekly" as const,
-          category: "Self-Serve/Vacuum" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "weekly",
+          category: "Self-Serve/Vacuum",
+          weatherDependency: "anytime",
           order: 7,
-          notes: "Make report if they need replacing"
+          notes: "Make report if they need replacing",
+          lastResetAt: new Date()
         },
         {
           name: "Wash Touchless Bay floors and walls",
-          frequency: "weekly" as const,
-          category: "Re-Wash" as const,
-          weatherDependency: "not_rainy" as const,
+          frequency: "weekly",
+          category: "Re-Wash",
+          weatherDependency: "not_rainy",
           order: 8,
+          lastResetAt: new Date()
         },
         {
           name: "Wash Feather-Touch Bay floors and walls",
-          frequency: "weekly" as const,
-          category: "Re-Wash" as const,
-          weatherDependency: "not_rainy" as const,
+          frequency: "weekly",
+          category: "Re-Wash",
+          weatherDependency: "not_rainy",
           order: 9,
+          lastResetAt: new Date()
         },
 
         // Monthly Tasks
         {
           name: "Wash parking lot",
-          frequency: "monthly" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "not_rainy" as const,
+          frequency: "monthly",
+          category: "Maintenance",
+          weatherDependency: "not_rainy",
           order: 1,
+          lastResetAt: new Date()
         },
         {
           name: "Sweep Curbs",
-          frequency: "monthly" as const,
-          category: "Maintenance" as const,
-          weatherDependency: "anytime" as const,
+          frequency: "monthly",
+          category: "Maintenance",
+          weatherDependency: "anytime",
           order: 2,
+          lastResetAt: new Date()
         }
       ];
 
       console.log('Attempting to create initial tasks:', initialTasks.length);
 
-      await Promise.all(initialTasks.map(task => storage.createTask(task)));
-      console.log('Successfully created all initial tasks');
+      for (const task of initialTasks) {
+        try {
+          await storage.createTask(task);
+          console.log('Created task:', task.name);
+        } catch (error) {
+          console.error('Failed to create task:', task.name, error);
+          throw error;
+        }
+      }
 
-      res.status(201).json({ message: "Initial tasks created successfully" });
+      const createdTasks = await storage.getTasks();
+      console.log('Successfully created tasks. Total count:', createdTasks.length);
+
+      res.status(201).json({ 
+        message: "Initial tasks created successfully",
+        count: createdTasks.length
+      });
     } catch (error: any) {
       console.error("Error creating initial tasks:", error);
       res.status(500).json({

@@ -145,20 +145,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask> {
-    const [newTask] = await db
-      .insert(maintenanceTasks)
-      .values({
-        name: task.name,
-        frequency: task.frequency,
-        category: task.category,
-        weatherDependency: task.weatherDependency || "anytime",
-        order: task.order,
-        notes: task.notes || null,
-        lastResetAt: new Date(),
-        isOverdue: false
-      })
-      .returning();
-    return newTask;
+    try {
+      console.log('Creating task:', task.name);
+      const [newTask] = await db
+        .insert(maintenanceTasks)
+        .values({
+          name: task.name,
+          frequency: task.frequency,
+          category: task.category,
+          weatherDependency: task.weatherDependency || "anytime",
+          order: task.order,
+          notes: task.notes || null,
+          lastResetAt: new Date(),
+          isOverdue: false
+        })
+        .returning();
+      console.log('Task created successfully:', newTask.name);
+      return newTask;
+    } catch (error) {
+      console.error('Error creating task:', error);
+      throw error;
+    }
   }
 
   async updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask> {
@@ -175,10 +182,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTasks(): Promise<MaintenanceTask[]> {
-    return await db
-      .select()
-      .from(maintenanceTasks)
-      .orderBy(maintenanceTasks.category, maintenanceTasks.frequency, maintenanceTasks.order);
+    try {
+      const tasks = await db
+        .select()
+        .from(maintenanceTasks)
+        .orderBy(maintenanceTasks.category, maintenanceTasks.frequency, maintenanceTasks.order);
+      console.log('Retrieved tasks count:', tasks.length);
+      return tasks;
+    } catch (error) {
+      console.error('Error getting tasks:', error);
+      throw error;
+    }
   }
 
   async getTasksByCategory(category: string): Promise<MaintenanceTask[]> {

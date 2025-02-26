@@ -20,6 +20,8 @@ import {
   Cell,
 } from "recharts";
 import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 
 // Type definitions for the stats response
 interface TaskStats {
@@ -34,9 +36,29 @@ interface TaskStats {
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 export default function TaskAnalytics() {
-  const { data: stats, isLoading } = useQuery<TaskStats>({
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const { data: stats, isLoading, error } = useQuery<TaskStats>({
     queryKey: ['/api/tasks/stats'],
+    enabled: !!user, // Only fetch if user is authenticated
+    retry: false,
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to load task statistics. Please try again.",
+        variant: "destructive",
+      });
+    }
   });
+
+  if (!user) {
+    return (
+      <div className="text-center p-4">
+        Please log in to view analytics
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -46,10 +68,10 @@ export default function TaskAnalytics() {
     );
   }
 
-  if (!stats) {
+  if (error || !stats) {
     return (
-      <div className="text-center p-4">
-        No statistics available
+      <div className="text-center p-4 text-destructive">
+        Unable to load statistics. Please try again later.
       </div>
     );
   }

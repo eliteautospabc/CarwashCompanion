@@ -27,7 +27,6 @@ export default function HomePage() {
   const { toast } = useToast();
   const isOwner = user?.role === "owner";
 
-  // Initialize tasks if they don't exist
   const initializeTasks = async () => {
     if (isOwner) {
       try {

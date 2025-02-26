@@ -19,10 +19,30 @@ import UserManagement from "@/components/users/user-management";
 import { type Report, type CarwashCode } from "@shared/schema";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
+import React from 'react';
 
 export default function HomePage() {
   const { user } = useAuth();
   const isOwner = user?.role === "owner";
+
+  // Initialize tasks if they don't exist
+  const initializeTasks = async () => {
+    if (isOwner) {
+      try {
+        await fetch('/api/tasks/initialize', {
+          method: 'POST',
+          credentials: 'include'
+        });
+      } catch (error) {
+        console.error('Failed to initialize tasks:', error);
+      }
+    }
+  };
+
+  // Call initializeTasks when the component mounts
+  React.useEffect(() => {
+    initializeTasks();
+  }, [isOwner]);
 
   return (
     <div className="min-h-screen bg-background">

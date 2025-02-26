@@ -116,7 +116,8 @@ export class DatabaseStorage implements IStorage {
           notes: task.notes || null,
           lastResetAt: task.lastResetAt || new Date(),
           isOverdue: false,
-          priority: task.priority || 0
+          priority: task.priority || 0,
+          taskInformation: task.taskInformation || null
         })
         .returning();
 
@@ -126,7 +127,7 @@ export class DatabaseStorage implements IStorage {
 
       console.log('Task created successfully:', newTask.name);
       return newTask;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating task:', error);
       throw new Error(`Failed to create task ${task.name}: ${error.message}`);
     }

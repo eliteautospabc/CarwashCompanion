@@ -67,6 +67,10 @@ export default function HomePage() {
     initializeTasks();
   }, [isOwner]);
 
+  // Add debugging for owner role
+  console.log('Current user role:', user?.role);
+  console.log('Is owner:', isOwner);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -76,7 +80,7 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance">
             <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
-              {isOwner && <TabsTrigger value="analytics">Analytics</TabsTrigger>}
+              <TabsTrigger value="analytics">Analytics</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
@@ -93,11 +97,9 @@ export default function HomePage() {
               {isOwner && <SiteMaintenance />}
             </TabsContent>
 
-            {isOwner && (
-              <TabsContent value="analytics">
-                <TaskAnalytics />
-              </TabsContent>
-            )}
+            <TabsContent value="analytics">
+              <TaskAnalytics />
+            </TabsContent>
 
             <TabsContent value="rewash">
               <RewashForm />

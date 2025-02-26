@@ -32,7 +32,7 @@ export default function HomePage() {
         <main className="mt-6">
           <Tabs defaultValue="maintenance">
             <TabsList className="w-full flex flex-wrap gap-2">
-              <TabsTrigger value="maintenance">Maintenance Tasks</TabsTrigger>
+              <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
@@ -46,8 +46,8 @@ export default function HomePage() {
 
             <TabsContent value="maintenance">
               <div className="space-y-6">
-                {isOwner && <SiteMaintenance />}
                 <Checklist />
+                {isOwner && <SiteMaintenance />}
               </div>
             </TabsContent>
             <TabsContent value="rewash">

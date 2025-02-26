@@ -31,14 +31,22 @@ export default function HomePage() {
   const initializeTasks = async () => {
     if (isOwner) {
       try {
+        console.log("Attempting to initialize tasks...");
         const response = await fetch('/api/tasks/initialize', {
           method: 'POST',
-          credentials: 'include'
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          }
         });
 
         if (!response.ok) {
-          throw new Error('Failed to initialize tasks');
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'Failed to initialize tasks');
         }
+
+        const data = await response.json();
+        console.log("Tasks initialization response:", data);
 
         toast({
           title: "Tasks Initialized",
@@ -48,7 +56,7 @@ export default function HomePage() {
         console.error('Failed to initialize tasks:', error);
         toast({
           title: "Error",
-          description: "Failed to initialize maintenance tasks. Please try again.",
+          description: error.message || "Failed to initialize maintenance tasks. Please try again.",
           variant: "destructive",
         });
       }

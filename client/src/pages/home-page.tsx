@@ -97,7 +97,7 @@ export default function HomePage() {
               {isOwner && <SiteMaintenance />}
             </TabsContent>
 
-            {isOwner && (
+            {user && isOwner && (
               <TabsContent value="analytics" className="space-y-6">
                 <TaskAnalytics />
               </TabsContent>

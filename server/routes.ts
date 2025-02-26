@@ -237,6 +237,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(tasks);
   });
 
+  // Task Statistics and Analytics
+  app.get("/api/tasks/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const tasks = await storage.getTasks();
+
+      // Calculate overall statistics
+      const totalTasks = tasks.length;
+      const completedTasks = tasks.filter(t => t.completedAt).length;
+      const completionRate = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      const overdueTasks = tasks.filter(t => t.isOverdue).length;
+
+      // Calculate statistics by category
+      const categoryStats = tasks.reduce((acc, task) => {
+        if (!acc[task.category]) {
+          acc[task.category] = { total: 0, completed: 0 };
+        }
+        acc[task.category].total += 1;
+        if (task.completedAt) {
+          acc[task.category].completed += 1;
+        }
+        return acc;
+      }, {});
+
+      // Calculate statistics by frequency
+      const frequencyStats = tasks.reduce((acc, task) => {
+        if (!acc[task.frequency]) {
+          acc[task.frequency] = { total: 0, completed: 0 };
+        }
+        acc[task.frequency].total += 1;
+        if (task.completedAt) {
+          acc[task.frequency].completed += 1;
+        }
+        return acc;
+      }, {});
+
+      res.json({
+        totalTasks,
+        completedTasks,
+        completionRate,
+        overdueTasks,
+        categoryStats,
+        frequencyStats
+      });
+    } catch (error) {
+      console.error('Error fetching task statistics:', error);
+      res.status(500).json({ message: "Failed to fetch task statistics" });
+    }
+  });
+
+
   // Add cron endpoints for task reset
   app.post("/api/tasks/reset/daily", async (req, res) => {
     try {
@@ -661,7 +713,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const createdTasks = await storage.getTasks();
       console.log('Successfully created tasks. Total count:', createdTasks.length);
 
-      res.status(201).json({ 
+      res.status(201).json({
         message: "Initial tasks created successfully",
         count: createdTasks.length
       });

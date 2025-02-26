@@ -21,6 +21,7 @@ import ReportsDashboard from "@/components/reports/reports-dashboard";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { useToast } from "@/hooks/use-toast";
 import React from 'react';
+import TaskAnalytics from "@/components/maintenance/task-analytics";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -76,6 +77,7 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance">
             <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
+              <TabsTrigger value="analytics">Analytics</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
@@ -90,6 +92,9 @@ export default function HomePage() {
             <TabsContent value="maintenance" className="space-y-6">
               <Checklist />
               {isOwner && <SiteMaintenance />}
+            </TabsContent>
+            <TabsContent value="analytics">
+              <TaskAnalytics />
             </TabsContent>
             <TabsContent value="rewash">
               <RewashForm />

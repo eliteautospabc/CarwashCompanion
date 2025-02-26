@@ -21,14 +21,24 @@ import {
 } from "recharts";
 import { Loader2 } from "lucide-react";
 
+// Type definitions for the stats response
+interface TaskStats {
+  totalTasks: number;
+  completedTasks: number;
+  completionRate: number;
+  overdueTasks: number;
+  categoryStats: Record<string, { total: number; completed: number }>;
+  frequencyStats: Record<string, { total: number; completed: number }>;
+}
+
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 export default function TaskAnalytics() {
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery<TaskStats>({
     queryKey: ['/api/tasks/stats'],
   });
 
-  if (statsLoading) {
+  if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -36,21 +46,27 @@ export default function TaskAnalytics() {
     );
   }
 
-  const categoryData = stats?.categoryStats ? 
-    Object.entries(stats.categoryStats).map(([category, data]: [string, any]) => ({
-      name: category,
-      total: data.total,
-      completed: data.completed,
-      completionRate: Math.round((data.completed / data.total) * 100)
-    })) : [];
+  if (!stats) {
+    return (
+      <div className="text-center p-4">
+        No statistics available
+      </div>
+    );
+  }
 
-  const frequencyData = stats?.frequencyStats ?
-    Object.entries(stats.frequencyStats).map(([frequency, data]: [string, any]) => ({
-      name: frequency,
-      total: data.total,
-      completed: data.completed,
-      completionRate: Math.round((data.completed / data.total) * 100)
-    })) : [];
+  const categoryData = Object.entries(stats.categoryStats).map(([category, data]) => ({
+    name: category,
+    total: data.total,
+    completed: data.completed,
+    completionRate: Math.round((data.completed / data.total) * 100)
+  }));
+
+  const frequencyData = Object.entries(stats.frequencyStats).map(([frequency, data]) => ({
+    name: frequency,
+    total: data.total,
+    completed: data.completed,
+    completionRate: Math.round((data.completed / data.total) * 100)
+  }));
 
   return (
     <div className="space-y-6">
@@ -60,7 +76,7 @@ export default function TaskAnalytics() {
             <CardTitle className="text-2xl">Total Tasks</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{stats?.totalTasks || 0}</div>
+            <div className="text-3xl font-bold">{stats.totalTasks}</div>
           </CardContent>
         </Card>
         <Card>
@@ -68,7 +84,7 @@ export default function TaskAnalytics() {
             <CardTitle className="text-2xl">Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{stats?.completedTasks || 0}</div>
+            <div className="text-3xl font-bold">{stats.completedTasks}</div>
           </CardContent>
         </Card>
         <Card>
@@ -76,7 +92,7 @@ export default function TaskAnalytics() {
             <CardTitle className="text-2xl">Completion Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{stats?.completionRate || 0}%</div>
+            <div className="text-3xl font-bold">{stats.completionRate}%</div>
           </CardContent>
         </Card>
         <Card>
@@ -84,7 +100,7 @@ export default function TaskAnalytics() {
             <CardTitle className="text-2xl">Overdue</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{stats?.overdueTasks || 0}</div>
+            <div className="text-3xl font-bold">{stats.overdueTasks}</div>
           </CardContent>
         </Card>
       </div>

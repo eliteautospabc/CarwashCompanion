@@ -44,11 +44,9 @@ export default function HomePage() {
               )}
             </TabsList>
 
-            <TabsContent value="maintenance">
-              <div className="space-y-6">
-                <Checklist />
-                {isOwner && <SiteMaintenance />}
-              </div>
+            <TabsContent value="maintenance" className="space-y-6">
+              <Checklist />
+              {isOwner && <SiteMaintenance />}
             </TabsContent>
             <TabsContent value="rewash">
               <RewashForm />

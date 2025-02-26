@@ -52,10 +52,10 @@ export default function TaskAnalytics() {
     }
   });
 
-  if (!user) {
+  if (!user || user.role !== 'owner') {
     return (
       <div className="text-center p-4">
-        Please log in to view analytics
+        Only owners can view analytics
       </div>
     );
   }

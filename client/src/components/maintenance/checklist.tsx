@@ -7,11 +7,33 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
-import { Loader2, Thermometer, Clock, User, Plus, Pencil, Trash } from "lucide-react";
+import { 
+  Loader2, 
+  Thermometer, 
+  Clock, 
+  User, 
+  Plus, 
+  Pencil, 
+  Trash,
+  Info,
+  CloudRain,
+  Sun,
+  ArrowUpCircle,
+  ArrowDownCircle
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { MaintenanceTask } from "@shared/schema";
@@ -56,6 +78,21 @@ export default function Checklist() {
     },
   });
 
+  const updatePriorityMutation = useMutation({
+    mutationFn: async ({ id, priority }: { id: number; priority: number }) => {
+      await apiRequest("PATCH", `/api/tasks/${id}/priority`, { priority });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    },
+  });
+
+  const calculateProgress = (tasks: MaintenanceTask[]) => {
+    if (!tasks?.length) return 0;
+    const completed = tasks.filter(t => t.completedAt).length;
+    return Math.round((completed / tasks.length) * 100);
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[200px]">
@@ -80,7 +117,6 @@ export default function Checklist() {
     );
   }
 
-  // Group tasks by category first, then by frequency
   const tasksByCategory = tasks.reduce((acc: Record<string, {
     tasks: MaintenanceTask[];
     incomplete: number;
@@ -131,10 +167,88 @@ export default function Checklist() {
     );
   };
 
+  const renderWeatherDependency = (dependency: string) => {
+    switch (dependency) {
+      case "rainy":
+        return (
+          <div className="flex items-center text-sm text-blue-500">
+            <CloudRain className="h-4 w-4 mr-1" />
+            <span>Only during rain</span>
+          </div>
+        );
+      case "not_rainy":
+        return (
+          <div className="flex items-center text-sm text-yellow-500">
+            <Sun className="h-4 w-4 mr-1" />
+            <span>Only when not raining</span>
+          </div>
+        );
+      case "temperature_above_5":
+        return (
+          <div className="flex items-center text-sm text-orange-500">
+            <Thermometer className="h-4 w-4 mr-1" />
+            <span>Only when temperature is above 5°C</span>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const TaskInfoDialog = ({ task }: { task: MaintenanceTask }) => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon">
+          <Info className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{task.name}</DialogTitle>
+          <DialogDescription className="space-y-4">
+            {task.taskInformation && (
+              <div className="mt-4">
+                <h4 className="font-medium">How to Complete This Task:</h4>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                  {task.taskInformation}
+                </p>
+              </div>
+            )}
+            <div className="mt-2">
+              <h4 className="font-medium">Task Details:</h4>
+              <dl className="space-y-2 mt-2">
+                <div>
+                  <dt className="text-sm font-medium">Frequency:</dt>
+                  <dd className="text-sm text-muted-foreground capitalize">{task.frequency}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium">Category:</dt>
+                  <dd className="text-sm text-muted-foreground">{task.category}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium">Weather Dependency:</dt>
+                  <dd className="text-sm text-muted-foreground">
+                    {renderWeatherDependency(task.weatherDependency)}
+                  </dd>
+                </div>
+                {task.notes && (
+                  <div>
+                    <dt className="text-sm font-medium">Additional Notes:</dt>
+                    <dd className="text-sm text-muted-foreground">{task.notes}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Maintenance Tasks</h2>
+        <h2 className="text-2xl font-bold">General Maintenance</h2>
         {user?.role === "owner" && (
           <Button className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
@@ -142,6 +256,20 @@ export default function Checklist() {
           </Button>
         )}
       </div>
+
+      {tasks && (
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-muted-foreground">
+              Overall Progress
+            </span>
+            <span className="text-sm font-medium">
+              {calculateProgress(tasks)}%
+            </span>
+          </div>
+          <Progress value={calculateProgress(tasks)} className="h-2" />
+        </div>
+      )}
 
       <Accordion type="single" collapsible className="space-y-4">
         {categories.map((category) => {
@@ -163,16 +291,29 @@ export default function Checklist() {
               <AccordionContent>
                 <div className="space-y-6 p-4">
                   {frequencies.map((frequency) => {
-                    const frequencyTasks = categoryTasks.tasks.filter(
-                      (t) => t.frequency === frequency
-                    );
+                    const frequencyTasks = categoryTasks.tasks
+                      .filter((t) => t.frequency === frequency)
+                      .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+
                     if (!frequencyTasks.length) return null;
 
                     return (
                       <div key={frequency} className="space-y-4">
-                        <h3 className="capitalize font-medium text-sm text-muted-foreground">
-                          {frequency} Tasks
-                        </h3>
+                        <div className="flex justify-between items-center">
+                          <h3 className="capitalize font-medium text-sm text-muted-foreground">
+                            {frequency} Tasks
+                          </h3>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">
+                              Progress: {calculateProgress(frequencyTasks)}%
+                            </span>
+                            <Progress 
+                              value={calculateProgress(frequencyTasks)} 
+                              className="w-24 h-2"
+                            />
+                          </div>
+                        </div>
+
                         {frequencyTasks.map((task) => (
                           <div 
                             key={task.id} 
@@ -205,38 +346,56 @@ export default function Checklist() {
                                       </span>
                                     )}
                                   </span>
-                                  {task.weatherDependency !== "anytime" && (
-                                    <div className="flex items-center text-sm text-muted-foreground mt-1">
-                                      {task.weatherDependency === "temperature_above_5" && (
-                                        <>
-                                          <Thermometer className="h-4 w-4 mr-1" />
-                                          <span>Only when temperature is above 5°C</span>
-                                        </>
-                                      )}
-                                    </div>
-                                  )}
+                                  {renderWeatherDependency(task.weatherDependency)}
                                   {renderTaskNote(task.notes)}
                                   {renderTaskMetadata(task)}
                                 </div>
                               </div>
-                              {user?.role === "owner" && (
-                                <div className="flex gap-2">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => {/* TODO: Implement edit */}}
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => deleteMutation.mutate(task.id)}
-                                  >
-                                    <Trash className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              )}
+                              <div className="flex gap-2">
+                                <TaskInfoDialog task={task} />
+                                {user?.role === "owner" && (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => 
+                                        updatePriorityMutation.mutate({
+                                          id: task.id,
+                                          priority: (task.priority || 0) + 1
+                                        })
+                                      }
+                                    >
+                                      <ArrowUpCircle className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => 
+                                        updatePriorityMutation.mutate({
+                                          id: task.id,
+                                          priority: (task.priority || 0) - 1
+                                        })
+                                      }
+                                    >
+                                      <ArrowDownCircle className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => {/* TODO: Implement edit */}}
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => deleteMutation.mutate(task.id)}
+                                    >
+                                      <Trash className="h-4 w-4" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))}

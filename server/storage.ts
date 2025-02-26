@@ -1,9 +1,17 @@
-import { 
-  users, reports, maintenanceTasks, carwashCodes,
-  type User, type InsertUser, 
-  type Report, type InsertReport,
-  type MaintenanceTask, type InsertMaintenanceTask,
-  type CarwashCode, type InsertCarwashCode
+import {
+  users,
+  reports,
+  maintenanceTasks,
+  carwashCodes,
+  type User,
+  type InsertUser,
+  type Report,
+  type InsertReport,
+  type MaintenanceTask,
+  type InsertMaintenanceTask,
+  type CarwashCode,
+  type InsertCarwashCode,
+  type MaintenanceReport,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
@@ -41,6 +49,14 @@ export interface IStorage {
   uncompleteTask(id: number): Promise<void>;
   getTasksByFrequency(frequency: string): Promise<MaintenanceTask[]>;
   updateTaskOrder(id: number, order: number): Promise<void>;
+  updateTaskPriority(id: number, priority: number): Promise<void>;
+  getTaskInformation(id: number): Promise<string | null>;
+  updateTaskInformation(id: number, information: string): Promise<void>;
+
+  // New maintenance report operations
+  createMaintenanceReport(date: Date): Promise<MaintenanceReport>;
+  getMaintenanceReport(date: Date): Promise<MaintenanceReport | undefined>;
+
 
   // Code operations
   createCode(code: InsertCarwashCode): Promise<CarwashCode>;
@@ -56,7 +72,7 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    this.sessionStore = new PostgresSessionStore({ 
+    this.sessionStore = new PostgresSessionStore({
       pool,
       createTableIfMissing: true
     });
@@ -264,7 +280,7 @@ export class DatabaseStorage implements IStorage {
 
   async useCode(id: number): Promise<void> {
     await db.update(carwashCodes)
-      .set({ 
+      .set({
         status: "used",
         usedAt: new Date()
       })
@@ -281,6 +297,55 @@ export class DatabaseStorage implements IStorage {
     await db.update(carwashCodes)
       .set(data)
       .where(sql`${carwashCodes.id} = ${id}`);
+  }
+
+  async updateTaskPriority(id: number, priority: number): Promise<void> {
+    await db
+      .update(maintenanceTasks)
+      .set({ priority })
+      .where(sql`${maintenanceTasks.id} = ${id}`);
+  }
+
+  async getTaskInformation(id: number): Promise<string | null> {
+    const [task] = await db
+      .select({ taskInformation: maintenanceTasks.taskInformation })
+      .from(maintenanceTasks)
+      .where(sql`${maintenanceTasks.id} = ${id}`);
+    return task?.taskInformation || null;
+  }
+
+  async updateTaskInformation(id: number, information: string): Promise<void> {
+    await db
+      .update(maintenanceTasks)
+      .set({ taskInformation: information })
+      .where(sql`${maintenanceTasks.id} = ${id}`);
+  }
+
+  async createMaintenanceReport(date: Date): Promise<MaintenanceReport> {
+    const tasks = await this.getTasks();
+    const completedTasks = tasks.filter(t => t.completedAt).length;
+
+    const [report] = await db
+      .insert(maintenanceReports)
+      .values({
+        date,
+        totalTasks: tasks.length,
+        completedTasks,
+        incompleteTasks: tasks.length - completedTasks,
+        taskDetails: tasks,
+        weatherCondition: "Not implemented", // TODO: Implement weather API integration
+      })
+      .returning();
+
+    return report;
+  }
+
+  async getMaintenanceReport(date: Date): Promise<MaintenanceReport | undefined> {
+    const [report] = await db
+      .select()
+      .from(maintenanceReports)
+      .where(sql`DATE(${maintenanceReports.date}) = DATE(${date})`);
+    return report;
   }
 }
 

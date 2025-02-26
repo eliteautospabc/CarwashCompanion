@@ -111,13 +111,27 @@ export const maintenanceTasks = pgTable("maintenance_tasks", {
   weatherDependency: text("weather_dependency", {
     enum: ["rainy", "not_rainy", "temperature_above_5", "anytime"]
   }).notNull().default("anytime"),
+  priority: integer("priority").default(0),
   order: integer("order").notNull(),
+  taskInformation: text("task_information"),
   notes: text("notes"),
   completedAt: timestamp("completed_at"),
   completedBy: integer("completed_by").references(() => users.id),
   lastCompletedAt: timestamp("last_completed_at"),
   lastResetAt: timestamp("last_reset_at").notNull(),
   isOverdue: boolean("is_overdue").default(false),
+});
+
+// Add new schema for daily summary reports
+export const maintenanceReports = pgTable("maintenance_reports", {
+  id: serial("id").primaryKey(),
+  date: timestamp("date").notNull(),
+  totalTasks: integer("total_tasks").notNull(),
+  completedTasks: integer("completed_tasks").notNull(),
+  incompleteTasks: integer("incomplete_tasks").notNull(),
+  weatherCondition: text("weather_condition"),
+  generatedAt: timestamp("generated_at").notNull().defaultNow(),
+  taskDetails: jsonb("task_details").notNull(),
 });
 
 export const carwashCodes = pgTable("carwash_codes", {
@@ -192,11 +206,14 @@ export const insertTaskSchema = createInsertSchema(maintenanceTasks).extend({
   completedAt: z.string().optional(),
   lastCompletedAt: z.string().optional(),
   lastResetAt: z.string().optional(),
-  isOverdue: z.boolean().optional()
+  isOverdue: z.boolean().optional(),
+  priority: z.number().optional(),
+  taskInformation: z.string().optional(),
 });
 export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
   expiresAt: z.string(),
 });
+export const insertMaintenanceReportSchema = createInsertSchema(maintenanceReports);
 
 // Export types
 export type User = typeof users.$inferSelect;
@@ -211,3 +228,5 @@ export type RewashReportContent = z.infer<typeof rewashReportContentSchema>;
 export type BulkCodeInsert = z.infer<typeof bulkCodeInsertSchema>;
 export type SelfServeReportContent = z.infer<typeof selfServeReportContentSchema>;
 export type RepairsReportContent = z.infer<typeof repairsReportContentSchema>;
+export type MaintenanceReport = typeof maintenanceReports.$inferSelect;
+export type InsertMaintenanceReport = z.infer<typeof insertMaintenanceReportSchema>;

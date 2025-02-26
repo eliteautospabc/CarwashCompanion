@@ -1,9 +1,3 @@
-The edited code introduces a new data fetching mechanism using `/api/tasks/stats` endpoint and utilizes the received data (`stats`) to display various task statistics.  The original code's category-based calculations are replaced by the data from this new endpoint, significantly altering the data processing and display logic.  The new code also adds new summary cards displaying total tasks, completed tasks, completion rate, and overdue tasks.  The pie chart remains but now utilizes data from the new endpoint. A new bar chart is added to display task completion by frequency, also sourced from the new endpoint.
-
-The combination will involve replacing the old data processing logic with the new logic using `stats.categoryStats` and `stats.frequencyStats`, while preserving the overall structure of the component and the UI elements like cards, charts, and loading indicators. The new summary cards will be inserted at the beginning, and the existing pie chart will be updated to use the new data source.  A new bar chart will be added to show frequency-based stats.
-```
-
-```replit_final_file
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -30,15 +24,11 @@ import { Loader2 } from "lucide-react";
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 export default function TaskAnalytics() {
-  const { data: tasks, isLoading } = useQuery({
-    queryKey: ['/api/tasks'],
-  });
-
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/tasks/stats'],
   });
 
-  if (isLoading || statsLoading) {
+  if (statsLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -183,5 +173,3 @@ export default function TaskAnalytics() {
     </div>
   );
 }
-
-</replit_final_file>

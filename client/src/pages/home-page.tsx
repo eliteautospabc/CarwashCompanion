@@ -19,22 +19,38 @@ import UserManagement from "@/components/users/user-management";
 import { type Report, type CarwashCode } from "@shared/schema";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
+import { useToast } from "@/hooks/use-toast";
 import React from 'react';
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const isOwner = user?.role === "owner";
 
   // Initialize tasks if they don't exist
   const initializeTasks = async () => {
     if (isOwner) {
       try {
-        await fetch('/api/tasks/initialize', {
+        const response = await fetch('/api/tasks/initialize', {
           method: 'POST',
           credentials: 'include'
         });
+
+        if (!response.ok) {
+          throw new Error('Failed to initialize tasks');
+        }
+
+        toast({
+          title: "Tasks Initialized",
+          description: "Maintenance tasks have been set up successfully.",
+        });
       } catch (error) {
         console.error('Failed to initialize tasks:', error);
+        toast({
+          title: "Error",
+          description: "Failed to initialize maintenance tasks. Please try again.",
+          variant: "destructive",
+        });
       }
     }
   };

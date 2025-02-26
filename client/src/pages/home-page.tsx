@@ -52,7 +52,7 @@ export default function HomePage() {
           title: "Tasks Initialized",
           description: "Maintenance tasks have been set up successfully.",
         });
-      } catch (error) {
+      } catch (error: any) {
         console.error('Failed to initialize tasks:', error);
         toast({
           title: "Error",
@@ -63,7 +63,6 @@ export default function HomePage() {
     }
   };
 
-  // Call initializeTasks when the component mounts
   React.useEffect(() => {
     initializeTasks();
   }, [isOwner]);
@@ -77,7 +76,7 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance">
             <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
+              {isOwner && <TabsTrigger value="analytics">Analytics</TabsTrigger>}
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
               <TabsTrigger value="repairs">Repairs</TabsTrigger>
@@ -93,9 +92,13 @@ export default function HomePage() {
               <Checklist />
               {isOwner && <SiteMaintenance />}
             </TabsContent>
-            <TabsContent value="analytics">
-              <TaskAnalytics />
-            </TabsContent>
+
+            {isOwner && (
+              <TabsContent value="analytics">
+                <TaskAnalytics />
+              </TabsContent>
+            )}
+
             <TabsContent value="rewash">
               <RewashForm />
             </TabsContent>

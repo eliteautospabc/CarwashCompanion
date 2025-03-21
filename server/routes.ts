@@ -207,7 +207,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/tasks/:id/complete", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const task = await storage.completeTask(parseInt(req.params.id), req.user.id);
+      const taskId = parseInt(req.params.id);
+      const userId = req.user.id;
+      const task = await storage.completeTask(taskId, userId);
       res.json(task);
     } catch (error: any) {
       res.status(400).json({
@@ -219,7 +221,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/tasks/:id/uncomplete", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const task = await storage.uncompleteTask(parseInt(req.params.id));
+      const taskId = parseInt(req.params.id);
+      const task = await storage.uncompleteTask(taskId);
       res.json(task);
     } catch (error: any) {
       res.status(400).json({

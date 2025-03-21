@@ -207,7 +207,7 @@ const AddEditTaskDialog = ({
                 <FormItem>
                   <FormLabel>Notes (Optional)</FormLabel>
                   <FormControl>
-                    <Input 
+                    <Input
                       placeholder="Add any additional notes"
                       {...field}
                       value={field.value || ''}
@@ -455,12 +455,12 @@ export default function Checklist() {
                           <div className="flex items-start gap-2">
                             <Checkbox
                               checked={!!task.completedAt}
-                              onCheckedChange={(checked) =>
+                              onCheckedChange={(checked) => {
                                 updateCompletionMutation.mutate({
                                   id: task.id,
-                                  completed: checked,
-                                })
-                              }
+                                  completed: checked === true,
+                                });
+                              }}
                               disabled={updateCompletionMutation.isPending}
                             />
                             <div>

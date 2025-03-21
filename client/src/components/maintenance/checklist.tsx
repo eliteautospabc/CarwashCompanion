@@ -58,7 +58,13 @@ const taskSchema = z.object({
   name: z.string().min(1, "Task name is required"),
   frequency: z.enum(["morning", "evening", "weekly", "monthly"]),
   notes: z.string().optional().nullable(),
-  weatherDependency: z.enum(["anytime", "rainy", "not_rainy", "temperature_above_5"]).default("anytime"),
+  weatherDependency: z.enum([
+    "anytime",
+    "rainy",
+    "not_rainy",
+    "temperature_above_5",
+    "temperature_below_0"
+  ]).default("anytime"),
   category: z.literal("Maintenance").default("Maintenance"),
   order: z.number().default(0),
 });
@@ -183,7 +189,11 @@ export default function Checklist() {
                 <FormItem>
                   <FormLabel>Task Name</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input
+                      {...field}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -197,6 +207,7 @@ export default function Checklist() {
                   <FormLabel>Frequency</FormLabel>
                   <Select
                     onValueChange={field.onChange}
+                    value={field.value}
                     defaultValue={field.value}
                   >
                     <FormControl>
@@ -223,6 +234,7 @@ export default function Checklist() {
                   <FormLabel>Weather Dependency</FormLabel>
                   <Select
                     onValueChange={field.onChange}
+                    value={field.value}
                     defaultValue={field.value}
                   >
                     <FormControl>
@@ -235,6 +247,7 @@ export default function Checklist() {
                       <SelectItem value="rainy">Only during rain</SelectItem>
                       <SelectItem value="not_rainy">Only when not raining</SelectItem>
                       <SelectItem value="temperature_above_5">Only above 5°C</SelectItem>
+                      <SelectItem value="temperature_below_0">Only below 0°C</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -248,7 +261,12 @@ export default function Checklist() {
                 <FormItem>
                   <FormLabel>Notes (Optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input
+                      {...field}
+                      value={field.value || ''}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -389,6 +407,12 @@ export default function Checklist() {
                                     <div className="flex items-center text-orange-500 text-sm">
                                       <Thermometer className="h-4 w-4 mr-1" />
                                       <span>Only when temperature is above 5°C</span>
+                                    </div>
+                                  )}
+                                  {task.weatherDependency === "temperature_below_0" && (
+                                    <div className="flex items-center text-blue-500 text-sm">
+                                      <Thermometer className="h-4 w-4 mr-1" />
+                                      <span>Only when temperature is below 0°C</span>
                                     </div>
                                   )}
                                 </div>

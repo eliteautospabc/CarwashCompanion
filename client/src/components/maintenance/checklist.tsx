@@ -26,14 +26,12 @@ import {
   Plus,
   Pencil,
   Trash,
-  Info,
   CloudRain,
   Sun,
   Thermometer,
   Clock,
   User,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { MaintenanceTask } from "@shared/schema";
 import {
@@ -58,10 +56,10 @@ import { z } from "zod";
 
 const taskSchema = z.object({
   name: z.string().min(1, "Task name is required"),
-  category: z.enum(["Maintenance", "Re-Wash", "Self-Serve/Vacuum", "Repairs"]),
   frequency: z.enum(["morning", "evening", "weekly", "monthly"]),
   notes: z.string().optional(),
   weatherDependency: z.enum(["anytime", "rainy", "not_rainy", "temperature_above_5"]).optional(),
+  category: z.literal("Maintenance"),
 });
 
 export default function Checklist() {
@@ -75,10 +73,10 @@ export default function Checklist() {
     resolver: zodResolver(taskSchema),
     defaultValues: {
       name: "",
-      category: "Maintenance",
       frequency: "morning",
       notes: "",
       weatherDependency: "anytime",
+      category: "Maintenance",
     },
   });
 
@@ -170,32 +168,6 @@ export default function Checklist() {
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Maintenance">Maintenance</SelectItem>
-                      <SelectItem value="Re-Wash">Re-Wash</SelectItem>
-                      <SelectItem value="Self-Serve/Vacuum">Self-Serve/Vacuum</SelectItem>
-                      <SelectItem value="Repairs">Repairs</SelectItem>
-                    </SelectContent>
-                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -300,16 +272,16 @@ export default function Checklist() {
     );
   }
 
-  // Group tasks by category first
-  const tasksByCategory = tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
-    if (!acc[task.category]) {
-      acc[task.category] = [];
+  // Group tasks by frequency
+  const tasksByFrequency = tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
+    if (!acc[task.frequency]) {
+      acc[task.frequency] = [];
     }
-    acc[task.category].push(task);
+    acc[task.frequency].push(task);
     return acc;
   }, {});
 
-  const categories = ["Maintenance", "Re-Wash", "Self-Serve/Vacuum", "Repairs"];
+  const frequencies = ["morning", "evening", "weekly", "monthly"];
 
   return (
     <div className="space-y-6">
@@ -319,22 +291,22 @@ export default function Checklist() {
       </div>
 
       <div className="space-y-4">
-        {categories.map((category) => {
-          const categoryTasks = tasksByCategory[category] || [];
-          if (!categoryTasks.length) return null;
+        {frequencies.map((frequency) => {
+          const frequencyTasks = tasksByFrequency[frequency] || [];
+          if (!frequencyTasks.length) return null;
 
           return (
-            <Accordion type="single" collapsible key={category}>
-              <AccordionItem value={category} className="border rounded-lg">
+            <Accordion type="single" collapsible key={frequency}>
+              <AccordionItem value={frequency} className="border rounded-lg">
                 <AccordionTrigger className="px-4">
                   <div className="flex items-center justify-between w-full">
-                    <span className="font-semibold">{category}</span>
+                    <span className="font-semibold capitalize">{frequency} Tasks</span>
                     <div className="flex items-center gap-4">
                       <span className="text-sm text-muted-foreground">
-                        Progress: {calculateProgress(categoryTasks)}%
+                        Progress: {calculateProgress(frequencyTasks)}%
                       </span>
                       <Progress
-                        value={calculateProgress(categoryTasks)}
+                        value={calculateProgress(frequencyTasks)}
                         className="w-24 h-2"
                       />
                     </div>
@@ -342,7 +314,7 @@ export default function Checklist() {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4">
                   <div className="space-y-4">
-                    {categoryTasks.map((task) => (
+                    {frequencyTasks.map((task) => (
                       <div
                         key={task.id}
                         className={cn(

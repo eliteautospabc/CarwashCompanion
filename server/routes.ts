@@ -210,10 +210,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const taskId = parseInt(req.params.id);
       const userId = req.user.id;
       const task = await storage.completeTask(taskId, userId);
-      res.status(200).json(task);
+      res.status(200).json({ success: true, task });
     } catch (error: any) {
       console.error("Error completing task:", error);
       res.status(400).json({
+        success: false,
         message: error.message || "Failed to complete task"
       });
     }
@@ -224,10 +225,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const taskId = parseInt(req.params.id);
       const task = await storage.uncompleteTask(taskId);
-      res.status(200).json(task);
+      res.status(200).json({ success: true, task });
     } catch (error: any) {
       console.error("Error uncompleting task:", error);
       res.status(400).json({
+        success: false,
         message: error.message || "Failed to uncomplete task"
       });
     }
@@ -259,14 +261,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { order } = req.body;
 
       if (typeof order !== 'number') {
-        return res.status(400).json({ message: "Order must be a number" });
+        return res.status(400).json({ 
+          success: false,
+          message: "Order must be a number" 
+        });
       }
 
       const task = await storage.updateTaskOrder(taskId, order);
-      res.status(200).json(task);
+      res.status(200).json({ success: true, task });
     } catch (error: any) {
       console.error("Error updating task order:", error);
       res.status(400).json({
+        success: false,
         message: error.message || "Failed to update task order"
       });
     }

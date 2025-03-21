@@ -305,7 +305,8 @@ export default function Checklist() {
         const error = await response.json();
         throw new Error(error.message || "Failed to reorder task");
       }
-      return response.json();
+      const data = await response.json();
+      return data.task;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -346,12 +347,14 @@ export default function Checklist() {
 
   const updateCompletionMutation = useMutation({
     mutationFn: async ({id, completed}: {id: number, completed: boolean}) => {
-      const response = await apiRequest("PATCH", `/api/tasks/${id}/complete`, { completed });
+      const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
+      const response = await apiRequest("POST", endpoint);
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to update task completion");
       }
-      return response.json();
+      const data = await response.json();
+      return data.task;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -363,7 +366,7 @@ export default function Checklist() {
         variant: "destructive",
       });
     }
-  })
+  });
 
   const onSubmit = (values: TaskFormValues) => {
     if (editingTask) {
@@ -373,21 +376,29 @@ export default function Checklist() {
     }
   };
 
-  const moveTask = (task: MaintenanceTask, direction: 'up' | 'down') => {
+  const moveTask = async (task: MaintenanceTask, direction: 'up' | 'down') => {
     const frequencyTasks = tasksByFrequency[task.frequency] || [];
     const currentIndex = frequencyTasks.findIndex(t => t.id === task.id);
     const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
 
     if (newIndex >= 0 && newIndex < frequencyTasks.length) {
       const targetTask = frequencyTasks[newIndex];
-      reorderTaskMutation.mutate({ 
-        taskId: task.id, 
-        newOrder: targetTask.order 
-      });
-      reorderTaskMutation.mutate({ 
-        taskId: targetTask.id, 
-        newOrder: task.order 
-      });
+
+      try {
+        // Update current task's order
+        await reorderTaskMutation.mutateAsync({ 
+          taskId: task.id, 
+          newOrder: targetTask.order 
+        });
+
+        // Update target task's order
+        await reorderTaskMutation.mutateAsync({ 
+          taskId: targetTask.id, 
+          newOrder: task.order 
+        });
+      } catch (error) {
+        // Error handling is already done in the mutation
+      }
     }
   };
 

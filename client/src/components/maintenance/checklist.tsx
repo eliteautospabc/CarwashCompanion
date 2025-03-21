@@ -20,13 +20,13 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
-import { 
-  Loader2, 
-  Thermometer, 
-  Clock, 
-  User, 
-  Plus, 
-  Pencil, 
+import {
+  Loader2,
+  Thermometer,
+  Clock,
+  User,
+  Plus,
+  Pencil,
   Trash,
   Info,
   CloudRain,
@@ -135,7 +135,7 @@ export default function Checklist() {
   }, {});
 
   const frequencies = ["morning", "evening", "weekly", "monthly"];
-  const categories = ["Re-Wash", "Self-Serve/Vacuum", "Repairs", "Maintenance", "Special Jobs"];
+  const categories = ["Maintenance", "Re-Wash", "Self-Serve/Vacuum", "Repairs"];
 
   const renderTaskNote = (note: string | null) => {
     if (!note) return null;
@@ -161,8 +161,8 @@ export default function Checklist() {
 
   const isTaskOverdue = (task: MaintenanceTask) => {
     return task.isOverdue || (
-      !task.completedAt && 
-      task.lastResetAt && 
+      !task.completedAt &&
+      task.lastResetAt &&
       new Date(task.lastResetAt).getDate() < new Date().getDate()
     );
   };
@@ -307,16 +307,16 @@ export default function Checklist() {
                             <span className="text-sm text-muted-foreground">
                               Progress: {calculateProgress(frequencyTasks)}%
                             </span>
-                            <Progress 
-                              value={calculateProgress(frequencyTasks)} 
+                            <Progress
+                              value={calculateProgress(frequencyTasks)}
                               className="w-24 h-2"
                             />
                           </div>
                         </div>
 
                         {frequencyTasks.map((task) => (
-                          <div 
-                            key={task.id} 
+                          <div
+                            key={task.id}
                             className={cn(
                               "space-y-2 p-4 rounded-lg border",
                               isTaskOverdue(task) && "bg-red-50 border-red-200"
@@ -358,7 +358,7 @@ export default function Checklist() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      onClick={() => 
+                                      onClick={() =>
                                         updatePriorityMutation.mutate({
                                           id: task.id,
                                           priority: (task.priority || 0) + 1
@@ -370,7 +370,7 @@ export default function Checklist() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      onClick={() => 
+                                      onClick={() =>
                                         updatePriorityMutation.mutate({
                                           id: task.id,
                                           priority: (task.priority || 0) - 1

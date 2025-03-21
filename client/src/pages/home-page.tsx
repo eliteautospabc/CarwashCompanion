@@ -20,7 +20,6 @@ import { type Report, type CarwashCode } from "@shared/schema";
 import ReportsDashboard from "@/components/reports/reports-dashboard";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { useToast } from "@/hooks/use-toast";
-import React from 'react';
 import TaskAnalytics from "@/components/maintenance/task-analytics";
 
 export default function HomePage() {
@@ -89,6 +88,7 @@ export default function HomePage() {
 
             {/* Regular user content */}
             <TabsContent value="maintenance" className="space-y-6">
+              <h2 className="text-2xl font-bold">Site Maintenance</h2>
               <Checklist />
               {isOwner && <SiteMaintenance />}
             </TabsContent>

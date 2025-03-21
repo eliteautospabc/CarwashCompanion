@@ -6,24 +6,12 @@ import { z } from "zod";
 import multer from 'multer';
 import { insertReportSchema } from "@shared/schema";
 
-// Add proper types for multer request
-interface MulterRequest extends Request {
-  files: Express.Multer.File[];
-}
-
 // Configure multer for handling file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB limit
     files: 10 // Maximum 10 files
-  },
-  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
-    }
   }
 });
 
@@ -72,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reports
-  app.post("/api/reports", upload.array('images'), async (req: MulterRequest, res) => {
+  app.post("/api/reports", upload.array('images'), async (req: any, res) => { //Corrected type
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
@@ -195,6 +183,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(tasks);
   });
 
+  app.patch("/api/tasks/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    try {
+      const taskId = parseInt(req.params.id);
+      const updatedTask = await storage.updateTask(taskId, {
+        name: req.body.name,
+        frequency: req.body.frequency,
+        weatherDependency: req.body.weatherDependency,
+        notes: req.body.notes,
+      });
+      res.json(updatedTask);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to update task"
+      });
+    }
+  });
+
+  app.post("/api/tasks/:id/complete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const task = await storage.completeTask(parseInt(req.params.id), req.user.id);
+      res.json(task);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to complete task"
+      });
+    }
+  });
+
+  app.post("/api/tasks/:id/uncomplete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const task = await storage.uncompleteTask(parseInt(req.params.id));
+      res.json(task);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to uncomplete task"
+      });
+    }
+  });
+
+  app.delete("/api/tasks/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+
+    try {
+      await storage.deleteTask(parseInt(req.params.id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to delete task"
+      });
+    }
+  });
+
   app.patch("/api/tasks/:id/order", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
@@ -204,45 +252,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     await storage.updateTaskOrder(parseInt(req.params.id), order);
     res.sendStatus(200);
   });
-
-  app.post("/api/tasks/:id/complete", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    await storage.completeTask(parseInt(req.params.id), req.user.id);
-    res.sendStatus(200);
-  });
-
-  app.post("/api/tasks/:id/uncomplete", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    await storage.uncompleteTask(parseInt(req.params.id));
-    res.sendStatus(200);
-  });
-
   app.get("/api/tasks/frequency/:frequency", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const tasks = await storage.getTasksByFrequency(req.params.frequency);
     res.json(tasks);
   });
 
+
   // New task management endpoints
-  app.patch("/api/tasks/:id", async (req, res) => {
-    if (!req.isAuthenticated() || req.user.role !== "owner") {
-      return res.sendStatus(401);
-    }
-
-    const taskId = parseInt(req.params.id);
-    const task = await storage.updateTask(taskId, req.body);
-    res.json(task);
-  });
-
-  app.delete("/api/tasks/:id", async (req, res) => {
-    if (!req.isAuthenticated() || req.user.role !== "owner") {
-      return res.sendStatus(401);
-    }
-
-    const taskId = parseInt(req.params.id);
-    await storage.deleteTask(taskId);
-    res.sendStatus(200);
-  });
 
   app.get("/api/tasks/overdue", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

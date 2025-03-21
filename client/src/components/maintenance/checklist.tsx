@@ -71,26 +71,27 @@ const taskSchema = z.object({
 
 type TaskFormValues = z.infer<typeof taskSchema>;
 
-const AddTaskDialog = ({
+const AddEditTaskDialog = ({
   isOpen,
   onOpenChange,
   onSubmit,
-  isPending
+  isPending,
+  editTask = null,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: TaskFormValues) => void;
   isPending: boolean;
+  editTask?: MaintenanceTask | null;
 }) => {
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
-      name: "",
-      frequency: "morning",
-      notes: null,
-      weatherDependency: "anytime",
+      name: editTask?.name || "",
+      frequency: editTask?.frequency || "morning",
+      notes: editTask?.notes || "",
+      weatherDependency: editTask?.weatherDependency || "anytime",
       category: "Maintenance",
-      order: 0,
     },
   });
 
@@ -98,15 +99,21 @@ const AddTaskDialog = ({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button className="flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Add Task
+          {editTask ? (
+            <Pencil className="h-4 w-4" />
+          ) : (
+            <>
+              <Plus className="h-4 w-4" />
+              Add Task
+            </>
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add New Task</DialogTitle>
+          <DialogTitle>{editTask ? "Edit Task" : "Add New Task"}</DialogTitle>
           <DialogDescription>
-            Create a new maintenance task for the site.
+            {editTask ? "Modify the maintenance task." : "Create a new maintenance task for the site."}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -201,9 +208,9 @@ const AddTaskDialog = ({
             />
             <Button type="submit" disabled={isPending}>
               {isPending ? (
-                <>Creating...</>
+                <>{editTask ? 'Updating...' : 'Creating...'}</>
               ) : (
-                <>Create Task</>
+                <>{editTask ? 'Update Task' : 'Create Task'}</>
               )}
             </Button>
           </form>
@@ -218,6 +225,7 @@ export default function Checklist() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isAddingTask, setIsAddingTask] = useState(false);
+  const [editingTask, setEditingTask] = useState<MaintenanceTask | null>(null);
   const isOwner = user?.role === "owner";
 
   const { data: tasks, isLoading } = useQuery<MaintenanceTask[]>({
@@ -226,7 +234,6 @@ export default function Checklist() {
 
   const createTaskMutation = useMutation({
     mutationFn: async (values: TaskFormValues) => {
-      console.log("Creating task with values:", values);
       const response = await apiRequest("POST", "/api/tasks", values);
       if (!response.ok) {
         const error = await response.json();
@@ -247,6 +254,33 @@ export default function Checklist() {
       toast({
         title: "Error",
         description: error.message || "Failed to create task",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: async (values: TaskFormValues & { id: number }) => {
+      const { id, ...updateData } = values;
+      const response = await apiRequest("PATCH", `/api/tasks/${id}`, updateData);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update task");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setEditingTask(null);
+      toast({
+        title: "Success",
+        description: "Task updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update task",
         variant: "destructive",
       });
     },
@@ -275,7 +309,11 @@ export default function Checklist() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/tasks/${id}`);
+      const response = await apiRequest("DELETE", `/api/tasks/${id}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete task");
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -284,10 +322,21 @@ export default function Checklist() {
         description: "Task deleted successfully",
       });
     },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const onSubmit = (values: TaskFormValues) => {
-    createTaskMutation.mutate(values);
+    if (editingTask) {
+      updateTaskMutation.mutate({ ...values, id: editingTask.id });
+    } else {
+      createTaskMutation.mutate(values);
+    }
   };
 
   const calculateProgress = (tasks: MaintenanceTask[]) => {
@@ -322,7 +371,7 @@ export default function Checklist() {
           No maintenance tasks found.
         </div>
         {isOwner && (
-          <AddTaskDialog
+          <AddEditTaskDialog
             isOpen={isAddingTask}
             onOpenChange={setIsAddingTask}
             onSubmit={onSubmit}
@@ -340,11 +389,19 @@ export default function Checklist() {
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Site Maintenance</h2>
         {isOwner && (
-          <AddTaskDialog
-            isOpen={isAddingTask}
-            onOpenChange={setIsAddingTask}
+          <AddEditTaskDialog
+            isOpen={isAddingTask || !!editingTask}
+            onOpenChange={(open) => {
+              if (!open) {
+                setIsAddingTask(false);
+                setEditingTask(null);
+              } else {
+                setIsAddingTask(true);
+              }
+            }}
             onSubmit={onSubmit}
-            isPending={createTaskMutation.isPending}
+            isPending={createTaskMutation.isPending || updateTaskMutation.isPending}
+            editTask={editingTask}
           />
         )}
       </div>
@@ -445,7 +502,7 @@ export default function Checklist() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => {/* TODO: Implement edit */}}
+                                onClick={() => setEditingTask(task)}
                               >
                                 <Pencil className="h-4 w-4" />
                               </Button>

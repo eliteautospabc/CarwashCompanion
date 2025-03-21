@@ -73,7 +73,7 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance" className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
               <div>
-                <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
+                <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
                 <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
                 <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
                 <TabsTrigger value="repairs">Repairs</TabsTrigger>

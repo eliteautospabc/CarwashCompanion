@@ -413,6 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "temperature_above_5",
+          notes: "Only if local Temperature is more than 5 degrees Celsius",
           order: 2,
           lastResetAt: new Date()
         },
@@ -429,8 +430,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
-          order: 4,
           notes: "Make report if a problem",
+          order: 4,
           lastResetAt: new Date()
         },
         {
@@ -438,12 +439,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
-          order: 5,
           notes: "Make report if a problem",
+          order: 5,
           lastResetAt: new Date()
         },
         {
-          name: "Check & Clean Site, Vacuum Stations and Electric Chargers",
+          name: "Check & Clean any garbage around Site, Vacuums Stations and Electric Chargers",
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -451,12 +452,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastResetAt: new Date()
         },
         {
-          name: "Check Self Serve bays and remove garbage",
+          name: "Check Self Serve – Wash bays, bays and remove any garbage",
           frequency: "morning",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 7,
           notes: "Including brush holder",
+          order: 7,
           lastResetAt: new Date()
         },
         {
@@ -464,8 +465,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 8,
           notes: "Make report if they need replacing",
+          order: 8,
           lastResetAt: new Date()
         },
         {
@@ -473,12 +474,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 9,
           notes: "Make report if they need replacing",
+          order: 9,
           lastResetAt: new Date()
         },
         {
-          name: "Check Electric Car Charger lines",
+          name: "Check Electric Car Charger lines are clean",
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -486,7 +487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastResetAt: new Date()
         },
         {
-          name: "Empty trash cans",
+          name: "Empty trash cans if needed",
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -494,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastResetAt: new Date()
         },
         {
-          name: "Wipe vacuum stations and organize hoses",
+          name: "Wipe vacuums stations and organize and hang all hoses",
           frequency: "morning",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
@@ -514,6 +515,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Re-Wash",
           weatherDependency: "anytime",
+          notes: "Ensure it is running correctly",
           order: 14,
           lastResetAt: new Date()
         },
@@ -522,11 +524,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "morning",
           category: "Re-Wash",
           weatherDependency: "anytime",
+          notes: "Ensure it is running correctly",
           order: 15,
           lastResetAt: new Date()
         },
         {
-          name: "Sweep site and dispose of dirt",
+          name: "Sweep any dirt around site and throw away",
           frequency: "morning",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -536,16 +539,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Evening Tasks
         {
-          name: "Check Equipment Room & Automatic washes",
+          name: "Check Equipment Room & Automatic washes for quick visual",
           frequency: "evening",
           category: "Maintenance",
           weatherDependency: "anytime",
           order: 1,
-          notes: "Quick visual inspection",
           lastResetAt: new Date()
         },
         {
-          name: "Check & Clean Site, Vacuum Stations and Electric Chargers",
+          name: "Check & Clean any garbage around Site, Vacuums Stations and Electric Chargers",
           frequency: "evening",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -557,12 +559,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "evening",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 3,
           notes: "Including brush holder",
+          order: 3,
           lastResetAt: new Date()
         },
         {
-          name: "Sweep site and dispose of dirt",
+          name: "Sweep any dirt around site and throw away",
           frequency: "evening",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -570,7 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastResetAt: new Date()
         },
         {
-          name: "Empty trash cans",
+          name: "Empty trash cans if needed",
           frequency: "evening",
           category: "Maintenance",
           weatherDependency: "anytime",
@@ -632,12 +634,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "weekly",
           category: "Maintenance",
           weatherDependency: "anytime",
-          order: 4,
           notes: "Make report if they need replacing",
+          order: 4,
           lastResetAt: new Date()
         },
         {
-          name: "Check for paper jams in Automatic carwash",
+          name: "Check if there is any paper jam in Automatic carwash",
           frequency: "weekly",
           category: "Re-Wash",
           weatherDependency: "anytime",
@@ -649,17 +651,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           frequency: "weekly",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 6,
           notes: "Make report if they need replacing",
+          order: 6,
           lastResetAt: new Date()
         },
         {
-          name: "Test Vacuum and Fragrance functionality",
+          name: "Test Vacuum and Fragrance to ensure they work",
           frequency: "weekly",
           category: "Self-Serve/Vacuum",
           weatherDependency: "anytime",
-          order: 7,
           notes: "Make report if they need replacing",
+          order: 7,
           lastResetAt: new Date()
         },
         {

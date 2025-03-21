@@ -31,7 +31,6 @@ export default function HomePage() {
   const initializeTasks = async () => {
     if (isOwner) {
       try {
-        console.log("Attempting to initialize tasks...");
         const response = await fetch('/api/tasks/initialize', {
           method: 'POST',
           credentials: 'include',
@@ -46,8 +45,6 @@ export default function HomePage() {
         }
 
         const data = await response.json();
-        console.log("Tasks initialization response:", data);
-
         toast({
           title: "Tasks Initialized",
           description: "Maintenance tasks have been set up successfully.",
@@ -75,47 +72,55 @@ export default function HomePage() {
         <main className="mt-6">
           <Tabs defaultValue="maintenance" className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
-              <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
-              {user && user.role === "owner" && (
-                <>
+              <div>
+                <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
+                <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
+                <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
+                <TabsTrigger value="repairs">Repairs</TabsTrigger>
+              </div>
+              {isOwner && (
+                <div>
                   <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>
                   <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
-                </>
+                </div>
               )}
-              <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
-              <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
-              <TabsTrigger value="repairs">Repairs</TabsTrigger>
             </TabsList>
 
+            {/* Regular user content */}
             <TabsContent value="maintenance" className="space-y-6">
               <Checklist />
               {isOwner && <SiteMaintenance />}
             </TabsContent>
 
-            {user && user.role === "owner" && (
+            <TabsContent value="rewash">
+              <RewashForm />
+            </TabsContent>
+
+            <TabsContent value="self-serve">
+              <SelfServeForm />
+            </TabsContent>
+
+            <TabsContent value="repairs">
+              <RepairsForm />
+            </TabsContent>
+
+            {/* Owner-specific content */}
+            {isOwner && (
               <>
                 <TabsContent value="task-analytics" className="space-y-6">
                   <TaskAnalytics />
                 </TabsContent>
+
                 <TabsContent value="reports">
                   <ReportsDashboard />
                 </TabsContent>
+
                 <TabsContent value="users">
                   <UserManagement />
                 </TabsContent>
               </>
             )}
-
-            <TabsContent value="rewash">
-              <RewashForm />
-            </TabsContent>
-            <TabsContent value="self-serve">
-              <SelfServeForm />
-            </TabsContent>
-            <TabsContent value="repairs">
-              <RepairsForm />
-            </TabsContent>
           </Tabs>
         </main>
       </div>

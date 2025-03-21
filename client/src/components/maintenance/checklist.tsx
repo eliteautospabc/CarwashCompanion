@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -177,7 +177,7 @@ export default function Checklist() {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <FormField
               control={form.control}
               name="name"
@@ -185,7 +185,11 @@ export default function Checklist() {
                 <FormItem>
                   <FormLabel>Task Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter task name" {...field} />
+                    <Input
+                      autoComplete="off"
+                      placeholder="Enter task name"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -197,7 +201,10 @@ export default function Checklist() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Frequency</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select frequency" />
@@ -220,7 +227,10 @@ export default function Checklist() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Weather Dependency</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select weather dependency" />
@@ -249,6 +259,7 @@ export default function Checklist() {
                       placeholder="Add any additional notes"
                       {...field}
                       value={field.value || ''}
+                      autoComplete="off"
                     />
                   </FormControl>
                   <FormMessage />
@@ -293,13 +304,15 @@ export default function Checklist() {
     );
   }
 
-  const tasksByFrequency = tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
-    if (!acc[task.frequency]) {
-      acc[task.frequency] = [];
-    }
-    acc[task.frequency].push(task);
-    return acc;
-  }, {});
+  const tasksByFrequency = useMemo(() => {
+    return tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
+      if (!acc[task.frequency]) {
+        acc[task.frequency] = [];
+      }
+      acc[task.frequency].push(task);
+      return acc;
+    }, {});
+  }, [tasks]);
 
   const frequencies = ["morning", "evening", "weekly", "monthly"];
 

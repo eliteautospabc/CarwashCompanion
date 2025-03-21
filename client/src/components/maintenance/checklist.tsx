@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+"use strict";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -66,7 +67,6 @@ const taskSchema = z.object({
     "temperature_below_0"
   ]).default("anytime"),
   category: z.literal("Maintenance").default("Maintenance"),
-  order: z.number().default(0),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
@@ -86,14 +86,26 @@ const AddEditTaskDialog = ({
 }) => {
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
-    defaultValues: {
+    defaultValues: useMemo(() => ({
       name: editTask?.name || "",
       frequency: editTask?.frequency || "morning",
       notes: editTask?.notes || "",
       weatherDependency: editTask?.weatherDependency || "anytime",
       category: "Maintenance",
-    },
+    }), [editTask]),
   });
+
+  useEffect(() => {
+    if (editTask) {
+      form.reset({
+        name: editTask.name,
+        frequency: editTask.frequency,
+        notes: editTask.notes || "",
+        weatherDependency: editTask.weatherDependency,
+        category: "Maintenance",
+      });
+    }
+  }, [editTask, form]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -199,7 +211,6 @@ const AddEditTaskDialog = ({
                       placeholder="Add any additional notes"
                       {...field}
                       value={field.value || ''}
-                      autoComplete="off"
                     />
                   </FormControl>
                   <FormMessage />
@@ -286,12 +297,13 @@ export default function Checklist() {
     },
   });
 
-  const updateMutation = useMutation({
+  const updateCompletionMutation = useMutation({
     mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
       const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
       const response = await apiRequest("POST", endpoint);
       if (!response.ok) {
-        throw new Error("Failed to update task");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update task completion");
       }
       return response.json();
     },
@@ -311,7 +323,8 @@ export default function Checklist() {
     mutationFn: async (id: number) => {
       const response = await apiRequest("DELETE", `/api/tasks/${id}`);
       if (!response.ok) {
-        throw new Error("Failed to delete task");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete task");
       }
       return response.json();
     },
@@ -339,12 +352,6 @@ export default function Checklist() {
     }
   };
 
-  const calculateProgress = (tasks: MaintenanceTask[]) => {
-    if (!tasks?.length) return 0;
-    const completed = tasks.filter(t => t.completedAt).length;
-    return Math.round((completed / tasks.length) * 100);
-  };
-
   const tasksByFrequency = useMemo(() => {
     if (!tasks) return {};
     return tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
@@ -355,6 +362,12 @@ export default function Checklist() {
       return acc;
     }, {});
   }, [tasks]);
+
+  const calculateProgress = (tasks: MaintenanceTask[]) => {
+    if (!tasks?.length) return 0;
+    const completed = tasks.filter(t => t.completedAt).length;
+    return Math.round((completed / tasks.length) * 100);
+  };
 
   if (isLoading) {
     return (
@@ -443,12 +456,12 @@ export default function Checklist() {
                             <Checkbox
                               checked={!!task.completedAt}
                               onCheckedChange={(checked) =>
-                                updateMutation.mutate({
+                                updateCompletionMutation.mutate({
                                   id: task.id,
-                                  completed: !!checked,
+                                  completed: checked,
                                 })
                               }
-                              disabled={updateMutation.isPending}
+                              disabled={updateCompletionMutation.isPending}
                             />
                             <div>
                               <div className="font-medium">{task.name}</div>

@@ -166,8 +166,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.sendStatus(401);
     }
 
-    const task = await storage.createTask(req.body);
-    res.status(201).json(task);
+    try {
+      console.log("Creating task with data:", req.body);
+
+      const task = await storage.createTask({
+        name: req.body.name,
+        frequency: req.body.frequency,
+        category: "Maintenance",
+        weatherDependency: req.body.weatherDependency || "anytime",
+        notes: req.body.notes || null,
+        order: req.body.order || 0,
+        lastResetAt: new Date(),
+      });
+
+      console.log("Created task:", task);
+      res.status(201).json(task);
+    } catch (error: any) {
+      console.error("Error creating task:", error);
+      res.status(400).json({
+        message: error.message || "Failed to create task"
+      });
+    }
   });
 
   app.get("/api/tasks", async (req, res) => {

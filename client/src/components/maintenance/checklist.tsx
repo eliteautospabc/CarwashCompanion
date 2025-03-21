@@ -158,11 +158,7 @@ export default function Checklist() {
   });
 
   const onSubmit = (values: TaskFormValues) => {
-    createTaskMutation.mutate({
-      ...values,
-      category: "Maintenance",
-      order: 0,
-    });
+    createTaskMutation.mutate(values);
   };
 
   const AddTaskDialog = () => (
@@ -180,107 +176,93 @@ export default function Checklist() {
             Create a new maintenance task for the site.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Task Name</FormLabel>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Task Name</FormLabel>
+                <FormControl>
+                  <Input defaultValue={field.value} onBlur={field.onBlur} name={field.name} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="frequency"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Frequency</FormLabel>
+                <Select defaultValue={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <Input
-                      {...field}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                    />
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select frequency" />
+                    </SelectTrigger>
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="frequency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Frequency</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select frequency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="morning">Morning</SelectItem>
-                      <SelectItem value="evening">Evening</SelectItem>
-                      <SelectItem value="weekly">Weekly</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="weatherDependency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Weather Dependency</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select weather dependency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="anytime">Anytime</SelectItem>
-                      <SelectItem value="rainy">Only during rain</SelectItem>
-                      <SelectItem value="not_rainy">Only when not raining</SelectItem>
-                      <SelectItem value="temperature_above_5">Only above 5°C</SelectItem>
-                      <SelectItem value="temperature_below_0">Only below 0°C</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Notes (Optional)</FormLabel>
+                  <SelectContent>
+                    <SelectItem value="morning">Morning</SelectItem>
+                    <SelectItem value="evening">Evening</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="weatherDependency"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Weather Dependency</FormLabel>
+                <Select defaultValue={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <Input
-                      {...field}
-                      value={field.value || ''}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                    />
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select weather dependency" />
+                    </SelectTrigger>
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" disabled={createTaskMutation.isPending}>
-              {createTaskMutation.isPending ? (
-                <>Creating...</>
-              ) : (
-                <>Create Task</>
-              )}
-            </Button>
-          </form>
-        </Form>
+                  <SelectContent>
+                    <SelectItem value="anytime">Anytime</SelectItem>
+                    <SelectItem value="rainy">Only during rain</SelectItem>
+                    <SelectItem value="not_rainy">Only when not raining</SelectItem>
+                    <SelectItem value="temperature_above_5">Only above 5°C</SelectItem>
+                    <SelectItem value="temperature_below_0">Only below 0°C</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notes (Optional)</FormLabel>
+                <FormControl>
+                  <Input 
+                    defaultValue={field.value || ''} 
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" disabled={createTaskMutation.isPending}>
+            {createTaskMutation.isPending ? (
+              <>Creating...</>
+            ) : (
+              <>Create Task</>
+            )}
+          </Button>
+        </form>
       </DialogContent>
     </Dialog>
   );

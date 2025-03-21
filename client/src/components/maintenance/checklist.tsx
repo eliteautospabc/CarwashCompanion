@@ -57,10 +57,13 @@ import { z } from "zod";
 const taskSchema = z.object({
   name: z.string().min(1, "Task name is required"),
   frequency: z.enum(["morning", "evening", "weekly", "monthly"]),
-  notes: z.string().optional(),
-  weatherDependency: z.enum(["anytime", "rainy", "not_rainy", "temperature_above_5"]).optional(),
-  category: z.literal("Maintenance"),
+  notes: z.string().optional().nullable(),
+  weatherDependency: z.enum(["anytime", "rainy", "not_rainy", "temperature_above_5"]).default("anytime"),
+  category: z.literal("Maintenance").default("Maintenance"),
+  order: z.number().default(0),
 });
+
+type TaskFormValues = z.infer<typeof taskSchema>;
 
 export default function Checklist() {
   const { user } = useAuth();
@@ -69,14 +72,15 @@ export default function Checklist() {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const isOwner = user?.role === "owner";
 
-  const form = useForm({
+  const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
       name: "",
       frequency: "morning",
-      notes: "",
+      notes: null,
       weatherDependency: "anytime",
       category: "Maintenance",
+      order: 0,
     },
   });
 
@@ -85,8 +89,13 @@ export default function Checklist() {
   });
 
   const createTaskMutation = useMutation({
-    mutationFn: async (values: z.infer<typeof taskSchema>) => {
+    mutationFn: async (values: TaskFormValues) => {
+      console.log("Creating task with values:", values);
       const response = await apiRequest("POST", "/api/tasks", values);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create task");
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -99,9 +108,10 @@ export default function Checklist() {
       });
     },
     onError: (error: Error) => {
+      console.error("Task creation error:", error);
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to create task",
         variant: "destructive",
       });
     },
@@ -110,8 +120,11 @@ export default function Checklist() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
       const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
-      const res = await apiRequest("POST", endpoint);
-      return res.json();
+      const response = await apiRequest("POST", endpoint);
+      if (!response.ok) {
+        throw new Error("Failed to update task");
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -138,8 +151,12 @@ export default function Checklist() {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof taskSchema>) => {
-    createTaskMutation.mutate(values);
+  const onSubmit = (values: TaskFormValues) => {
+    createTaskMutation.mutate({
+      ...values,
+      category: "Maintenance",
+      order: 0,
+    });
   };
 
   const AddTaskDialog = () => (
@@ -266,8 +283,11 @@ export default function Checklist() {
 
   if (!tasks?.length) {
     return (
-      <div className="text-center text-muted-foreground">
-        No maintenance tasks found.
+      <div className="flex flex-col items-center gap-4 py-8">
+        <div className="text-center text-muted-foreground">
+          No maintenance tasks found.
+        </div>
+        {isOwner && <AddTaskDialog />}
       </div>
     );
   }

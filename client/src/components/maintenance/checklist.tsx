@@ -302,7 +302,8 @@ export default function Checklist() {
     mutationFn: async ({ taskId, newOrder }: { taskId: number; newOrder: number }) => {
       const response = await apiRequest("PATCH", `/api/tasks/${taskId}/order`, { order: newOrder });
       if (!response.ok) {
-        throw new Error("Failed to reorder task");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to reorder task");
       }
       return response.json();
     },
@@ -379,8 +380,14 @@ export default function Checklist() {
 
     if (newIndex >= 0 && newIndex < frequencyTasks.length) {
       const targetTask = frequencyTasks[newIndex];
-      reorderTaskMutation.mutate({ taskId: task.id, newOrder: targetTask.order });
-      reorderTaskMutation.mutate({ taskId: targetTask.id, newOrder: task.order });
+      reorderTaskMutation.mutate({ 
+        taskId: task.id, 
+        newOrder: targetTask.order 
+      });
+      reorderTaskMutation.mutate({ 
+        taskId: targetTask.id, 
+        newOrder: task.order 
+      });
     }
   };
 

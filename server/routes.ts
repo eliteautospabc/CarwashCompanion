@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const task = await storage.updateTaskOrder(taskId, order);
-      res.json(task);
+      res.status(200).json(task);
     } catch (error: any) {
       console.error("Error updating task order:", error);
       res.status(400).json({
@@ -276,7 +276,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const tasks = await storage.getTasksByFrequency(req.params.frequency);
     res.json(tasks);
   });
-
 
 
   // New task management endpoints

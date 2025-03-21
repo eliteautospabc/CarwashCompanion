@@ -80,16 +80,16 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance" className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
-              {user && isOwner && <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>}
-              <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
-              <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
-              <TabsTrigger value="repairs">Repairs</TabsTrigger>
-              {isOwner && (
+              {user && isOwner && (
                 <>
+                  <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>
                   <TabsTrigger value="reports">Reports</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
                 </>
               )}
+              <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
+              <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
+              <TabsTrigger value="repairs">Repairs</TabsTrigger>
             </TabsList>
 
             <TabsContent value="maintenance" className="space-y-6">
@@ -98,9 +98,17 @@ export default function HomePage() {
             </TabsContent>
 
             {user && isOwner && (
-              <TabsContent value="task-analytics" className="space-y-6">
-                <TaskAnalytics />
-              </TabsContent>
+              <>
+                <TabsContent value="task-analytics" className="space-y-6">
+                  <TaskAnalytics />
+                </TabsContent>
+                <TabsContent value="reports">
+                  <ReportsDashboard />
+                </TabsContent>
+                <TabsContent value="users">
+                  <UserManagement />
+                </TabsContent>
+              </>
             )}
 
             <TabsContent value="rewash">
@@ -112,16 +120,6 @@ export default function HomePage() {
             <TabsContent value="repairs">
               <RepairsForm />
             </TabsContent>
-            {isOwner && (
-              <>
-                <TabsContent value="reports">
-                  <ReportsDashboard />
-                </TabsContent>
-                <TabsContent value="users">
-                  <UserManagement />
-                </TabsContent>
-              </>
-            )}
           </Tabs>
         </main>
       </div>

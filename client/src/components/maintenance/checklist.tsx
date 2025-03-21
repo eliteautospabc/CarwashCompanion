@@ -71,13 +71,17 @@ const taskSchema = z.object({
 
 type TaskFormValues = z.infer<typeof taskSchema>;
 
-export default function Checklist() {
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [isAddingTask, setIsAddingTask] = useState(false);
-  const isOwner = user?.role === "owner";
-
+const AddTaskDialog = ({
+  isOpen,
+  onOpenChange,
+  onSubmit,
+  isPending
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (values: TaskFormValues) => void;
+  isPending: boolean;
+}) => {
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
@@ -90,79 +94,8 @@ export default function Checklist() {
     },
   });
 
-  const { data: tasks, isLoading } = useQuery<MaintenanceTask[]>({
-    queryKey: ["/api/tasks"],
-  });
-
-  const createTaskMutation = useMutation({
-    mutationFn: async (values: TaskFormValues) => {
-      console.log("Creating task with values:", values);
-      const response = await apiRequest("POST", "/api/tasks", values);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create task");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      setIsAddingTask(false);
-      form.reset();
-      toast({
-        title: "Success",
-        description: "Task created successfully",
-      });
-    },
-    onError: (error: Error) => {
-      console.error("Task creation error:", error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create task",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
-      const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
-      const response = await apiRequest("POST", endpoint);
-      if (!response.ok) {
-        throw new Error("Failed to update task");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/tasks/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      toast({
-        title: "Success",
-        description: "Task deleted successfully",
-      });
-    },
-  });
-
-  const onSubmit = (values: TaskFormValues) => {
-    createTaskMutation.mutate(values);
-  };
-
-  const AddTaskDialog = () => (
-    <Dialog open={isAddingTask} onOpenChange={setIsAddingTask}>
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button className="flex items-center gap-2">
           <Plus className="h-4 w-4" />
@@ -266,8 +199,8 @@ export default function Checklist() {
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={createTaskMutation.isPending}>
-              {createTaskMutation.isPending ? (
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
                 <>Creating...</>
               ) : (
                 <>Create Task</>
@@ -278,12 +211,101 @@ export default function Checklist() {
       </DialogContent>
     </Dialog>
   );
+};
+
+export default function Checklist() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isAddingTask, setIsAddingTask] = useState(false);
+  const isOwner = user?.role === "owner";
+
+  const { data: tasks, isLoading } = useQuery<MaintenanceTask[]>({
+    queryKey: ["/api/tasks"],
+  });
+
+  const createTaskMutation = useMutation({
+    mutationFn: async (values: TaskFormValues) => {
+      console.log("Creating task with values:", values);
+      const response = await apiRequest("POST", "/api/tasks", values);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create task");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setIsAddingTask(false);
+      toast({
+        title: "Success",
+        description: "Task created successfully",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Task creation error:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create task",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
+      const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
+      const response = await apiRequest("POST", endpoint);
+      if (!response.ok) {
+        throw new Error("Failed to update task");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/tasks/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Success",
+        description: "Task deleted successfully",
+      });
+    },
+  });
+
+  const onSubmit = (values: TaskFormValues) => {
+    createTaskMutation.mutate(values);
+  };
 
   const calculateProgress = (tasks: MaintenanceTask[]) => {
     if (!tasks?.length) return 0;
     const completed = tasks.filter(t => t.completedAt).length;
     return Math.round((completed / tasks.length) * 100);
   };
+
+  const tasksByFrequency = useMemo(() => {
+    if (!tasks) return {};
+    return tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
+      if (!acc[task.frequency]) {
+        acc[task.frequency] = [];
+      }
+      acc[task.frequency].push(task);
+      return acc;
+    }, {});
+  }, [tasks]);
 
   if (isLoading) {
     return (
@@ -299,20 +321,17 @@ export default function Checklist() {
         <div className="text-center text-muted-foreground">
           No maintenance tasks found.
         </div>
-        {isOwner && <AddTaskDialog />}
+        {isOwner && (
+          <AddTaskDialog
+            isOpen={isAddingTask}
+            onOpenChange={setIsAddingTask}
+            onSubmit={onSubmit}
+            isPending={createTaskMutation.isPending}
+          />
+        )}
       </div>
     );
   }
-
-  const tasksByFrequency = useMemo(() => {
-    return tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
-      if (!acc[task.frequency]) {
-        acc[task.frequency] = [];
-      }
-      acc[task.frequency].push(task);
-      return acc;
-    }, {});
-  }, [tasks]);
 
   const frequencies = ["morning", "evening", "weekly", "monthly"];
 
@@ -320,7 +339,14 @@ export default function Checklist() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Site Maintenance</h2>
-        {isOwner && <AddTaskDialog />}
+        {isOwner && (
+          <AddTaskDialog
+            isOpen={isAddingTask}
+            onOpenChange={setIsAddingTask}
+            onSubmit={onSubmit}
+            isPending={createTaskMutation.isPending}
+          />
+        )}
       </div>
 
       <div className="space-y-4">

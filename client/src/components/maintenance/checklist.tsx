@@ -32,6 +32,8 @@ import {
   Thermometer,
   Clock,
   User,
+  MoveUp,
+  MoveDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MaintenanceTask } from "@shared/schema";
@@ -261,7 +263,6 @@ export default function Checklist() {
       });
     },
     onError: (error: Error) => {
-      console.error("Task creation error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to create task",
@@ -297,13 +298,11 @@ export default function Checklist() {
     },
   });
 
-  const updateCompletionMutation = useMutation({
-    mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
-      const endpoint = completed ? `/api/tasks/${id}/complete` : `/api/tasks/${id}/uncomplete`;
-      const response = await apiRequest("POST", endpoint);
+  const reorderTaskMutation = useMutation({
+    mutationFn: async ({ taskId, newOrder }: { taskId: number; newOrder: number }) => {
+      const response = await apiRequest("PATCH", `/api/tasks/${taskId}/order`, { order: newOrder });
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update task completion");
+        throw new Error("Failed to reorder task");
       }
       return response.json();
     },
@@ -344,6 +343,27 @@ export default function Checklist() {
     },
   });
 
+  const updateCompletionMutation = useMutation({
+    mutationFn: async ({id, completed}: {id: number, completed: boolean}) => {
+      const response = await apiRequest("PATCH", `/api/tasks/${id}/complete`, { completed });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update task completion");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update task completion",
+        variant: "destructive",
+      });
+    }
+  })
+
   const onSubmit = (values: TaskFormValues) => {
     if (editingTask) {
       updateTaskMutation.mutate({ ...values, id: editingTask.id });
@@ -352,13 +372,27 @@ export default function Checklist() {
     }
   };
 
+  const moveTask = (task: MaintenanceTask, direction: 'up' | 'down') => {
+    const frequencyTasks = tasksByFrequency[task.frequency] || [];
+    const currentIndex = frequencyTasks.findIndex(t => t.id === task.id);
+    const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+
+    if (newIndex >= 0 && newIndex < frequencyTasks.length) {
+      const targetTask = frequencyTasks[newIndex];
+      reorderTaskMutation.mutate({ taskId: task.id, newOrder: targetTask.order });
+      reorderTaskMutation.mutate({ taskId: targetTask.id, newOrder: task.order });
+    }
+  };
+
   const tasksByFrequency = useMemo(() => {
     if (!tasks) return {};
+    // Sort tasks by order within each frequency group
     return tasks.reduce((acc: Record<string, MaintenanceTask[]>, task) => {
       if (!acc[task.frequency]) {
         acc[task.frequency] = [];
       }
       acc[task.frequency].push(task);
+      acc[task.frequency].sort((a, b) => a.order - b.order);
       return acc;
     }, {});
   }, [tasks]);
@@ -430,39 +464,45 @@ export default function Checklist() {
                 <AccordionTrigger className="px-4">
                   <div className="flex items-center justify-between w-full">
                     <span className="font-semibold capitalize">{frequency} Tasks</span>
-                    <div className="flex items-center gap-4">
+                    {!isOwner && (
+                      <div className="flex items-center gap-4">
+                        <span className="text-sm text-muted-foreground">
+                          Progress: {calculateProgress(frequencyTasks)}%
+                        </span>
+                        <Progress
+                          value={calculateProgress(frequencyTasks)}
+                          className="w-24 h-2"
+                        />
+                      </div>
+                    )}
+                    {isOwner && (
                       <span className="text-sm text-muted-foreground">
-                        Progress: {calculateProgress(frequencyTasks)}%
+                        {frequencyTasks.length} task{frequencyTasks.length !== 1 ? 's' : ''}
                       </span>
-                      <Progress
-                        value={calculateProgress(frequencyTasks)}
-                        className="w-24 h-2"
-                      />
-                    </div>
+                    )}
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4">
                   <div className="space-y-4">
-                    {frequencyTasks.map((task) => (
+                    {frequencyTasks.map((task, index) => (
                       <div
                         key={task.id}
-                        className={cn(
-                          "p-4 rounded-lg border",
-                          task.isOverdue && "bg-red-50 border-red-200"
-                        )}
+                        className="p-4 rounded-lg border"
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex items-start gap-2">
-                            <Checkbox
-                              checked={!!task.completedAt}
-                              onCheckedChange={(checked) => {
-                                updateCompletionMutation.mutate({
-                                  id: task.id,
-                                  completed: checked === true,
-                                });
-                              }}
-                              disabled={updateCompletionMutation.isPending}
-                            />
+                            {!isOwner && (
+                              <Checkbox
+                                checked={!!task.completedAt}
+                                onCheckedChange={(checked) => {
+                                  updateCompletionMutation.mutate({
+                                    id: task.id,
+                                    completed: checked,
+                                  });
+                                }}
+                                disabled={updateCompletionMutation.isPending}
+                              />
+                            )}
                             <div>
                               <div className="font-medium">{task.name}</div>
                               {task.notes && (
@@ -470,7 +510,7 @@ export default function Checklist() {
                                   {task.notes}
                                 </p>
                               )}
-                              {task.completedAt && (
+                              {!isOwner && task.completedAt && (
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
                                   <Clock className="h-4 w-4" />
                                   <span>
@@ -512,6 +552,22 @@ export default function Checklist() {
                           </div>
                           {isOwner && (
                             <div className="flex gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => moveTask(task, 'up')}
+                                disabled={index === 0}
+                              >
+                                <MoveUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => moveTask(task, 'down')}
+                                disabled={index === frequencyTasks.length - 1}
+                              >
+                                <MoveDown className="h-4 w-4" />
+                              </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"

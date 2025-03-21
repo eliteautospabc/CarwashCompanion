@@ -210,8 +210,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const taskId = parseInt(req.params.id);
       const userId = req.user.id;
       const task = await storage.completeTask(taskId, userId);
-      res.json(task);
+      res.status(200).json(task);
     } catch (error: any) {
+      console.error("Error completing task:", error);
       res.status(400).json({
         message: error.message || "Failed to complete task"
       });
@@ -223,8 +224,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const taskId = parseInt(req.params.id);
       const task = await storage.uncompleteTask(taskId);
-      res.json(task);
+      res.status(200).json(task);
     } catch (error: any) {
+      console.error("Error uncompleting task:", error);
       res.status(400).json({
         message: error.message || "Failed to uncomplete task"
       });
@@ -246,20 +248,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update the task routes to handle ordering
   app.patch("/api/tasks/:id/order", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {
       return res.sendStatus(401);
     }
 
-    const order = z.number().parse(req.body.order);
-    await storage.updateTaskOrder(parseInt(req.params.id), order);
-    res.sendStatus(200);
+    try {
+      const taskId = parseInt(req.params.id);
+      const { order } = req.body;
+
+      if (typeof order !== 'number') {
+        return res.status(400).json({ message: "Order must be a number" });
+      }
+
+      const task = await storage.updateTaskOrder(taskId, order);
+      res.json(task);
+    } catch (error: any) {
+      console.error("Error updating task order:", error);
+      res.status(400).json({
+        message: error.message || "Failed to update task order"
+      });
+    }
   });
   app.get("/api/tasks/frequency/:frequency", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const tasks = await storage.getTasksByFrequency(req.params.frequency);
     res.json(tasks);
   });
+
 
 
   // New task management endpoints

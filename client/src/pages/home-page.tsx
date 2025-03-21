@@ -67,10 +67,6 @@ export default function HomePage() {
     initializeTasks();
   }, [isOwner]);
 
-  // Add debugging for owner role
-  console.log('Current user role:', user?.role);
-  console.log('Is owner:', isOwner);
-
   return (
     <div className="min-h-screen bg-background">
       <Header />

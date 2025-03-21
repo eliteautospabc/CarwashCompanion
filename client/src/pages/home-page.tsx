@@ -80,10 +80,10 @@ export default function HomePage() {
           <Tabs defaultValue="maintenance" className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
               <TabsTrigger value="maintenance">General Maintenance</TabsTrigger>
-              {user && isOwner && (
+              {user && user.role === "owner" && (
                 <>
                   <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>
-                  <TabsTrigger value="reports">Reports</TabsTrigger>
+                  <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
                 </>
               )}
@@ -97,7 +97,7 @@ export default function HomePage() {
               {isOwner && <SiteMaintenance />}
             </TabsContent>
 
-            {user && isOwner && (
+            {user && user.role === "owner" && (
               <>
                 <TabsContent value="task-analytics" className="space-y-6">
                   <TaskAnalytics />

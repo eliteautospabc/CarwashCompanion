@@ -73,24 +73,21 @@ export default function HomePage() {
         <main className="mt-6">
           <Tabs defaultValue="maintenance" className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
-              <div>
-                <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
-                <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
-                <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
-                <TabsTrigger value="repairs">Repairs</TabsTrigger>
-                <TabsTrigger value="daily-count">Daily Count</TabsTrigger>
-                <TabsTrigger value="customer-feedback">Customer Feedback</TabsTrigger>
-              </div>
+              <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
+              <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
+              <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
+              <TabsTrigger value="repairs">Repairs</TabsTrigger>
+              <TabsTrigger value="daily-count">Daily Count</TabsTrigger>
+              <TabsTrigger value="customer-feedback">Customer Feedback</TabsTrigger>
               {isOwner && (
-                <div>
+                <>
                   <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>
                   <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
-                </div>
+                </>
               )}
             </TabsList>
 
-            {/* Regular user content */}
             <TabsContent value="maintenance" className="space-y-6">
               <h2 className="text-2xl font-bold">Site Maintenance</h2>
               <Checklist />

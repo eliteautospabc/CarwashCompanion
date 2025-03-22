@@ -16,6 +16,8 @@ import RepairsForm from "@/components/reports/repairs-form";
 import Checklist from "@/components/maintenance/checklist";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { ProtectedRoute } from "./lib/protected-route";
+import { DailyCountForm } from "@/components/dailyCountForm";
+import { CustomerFeedbackForm } from "@/components/customerFeedbackForm";
 
 function Router() {
   return (
@@ -70,6 +72,22 @@ function Router() {
         )} 
       />
       <ProtectedRoute 
+        path="/daily-count" 
+        component={() => (
+          <AppLayout>
+            <DailyCountForm />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/customer-feedback" 
+        component={() => (
+          <AppLayout>
+            <CustomerFeedbackForm />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
         path="/codes" 
         component={() => (
           <AppLayout>
@@ -90,14 +108,6 @@ function Router() {
         component={() => (
           <AppLayout>
             <UserManagement />
-          </AppLayout>
-        )} 
-      />
-      <ProtectedRoute 
-        path="/settings" 
-        component={() => (
-          <AppLayout>
-            <div>Settings Page</div>
           </AppLayout>
         )} 
       />

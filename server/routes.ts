@@ -261,9 +261,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { order } = req.body;
 
       if (typeof order !== 'number') {
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          message: "Order must be a number" 
+          message: "Order must be a number"
         });
       }
 
@@ -432,6 +432,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     await storage.archiveCode(parseInt(req.params.id));
     res.sendStatus(200);
+  });
+
+  // Add new routes for daily counts and customer feedback
+  app.post("/api/daily-counts", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const count = await storage.createDailyCount({
+        ...req.body,
+        userId: req.user.id,
+        countDate: new Date(req.body.countDate),
+        countTime: new Date(req.body.countTime),
+      });
+      res.status(201).json(count);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to create daily count"
+      });
+    }
+  });
+
+  app.get("/api/daily-counts", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const counts = await storage.getDailyCounts();
+    res.json(counts);
+  });
+
+  app.post("/api/customer-feedback", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const feedback = await storage.createCustomerFeedback({
+        ...req.body,
+        userId: req.user.id,
+      });
+      res.status(201).json(feedback);
+    } catch (error: any) {
+      res.status(400).json({
+        message: error.message || "Failed to create customer feedback"
+      });
+    }
+  });
+
+  app.get("/api/customer-feedback", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const feedback = await storage.getCustomerFeedback();
+    res.json(feedback);
   });
 
   // Add the logout route

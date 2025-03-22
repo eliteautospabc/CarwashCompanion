@@ -1,6 +1,7 @@
 import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { numeric } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -156,6 +157,27 @@ export const bulkCodeInsertSchema = z.object({
   expiresAt: z.string(),
 });
 
+// Add new table definitions after the existing ones
+export const dailyCounts = pgTable("daily_counts", {
+  id: serial("id").primaryKey(),
+  countDate: timestamp("count_date").notNull().defaultNow(),
+  countTime: timestamp("count_time").notNull().defaultNow(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  floatEndDollars: numeric("float_end_dollars").notNull(),
+  floatEndTwoDollars: numeric("float_end_two_dollars").notNull(),
+  atmAmount: numeric("atm_amount").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const customerFeedback = pgTable("customer_feedback", {
+  id: serial("id").primaryKey(),
+  feedback: text("feedback").notNull(),
+  customerName: text("customer_name"),
+  customerContact: text("customer_contact"),
+  userId: integer("user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Create insert schemas
 export const insertUserSchema = createInsertSchema(users);
 export const insertReportSchema = createInsertSchema(reports).extend({
@@ -215,6 +237,17 @@ export const insertCarwashCodeSchema = createInsertSchema(carwashCodes).extend({
 });
 export const insertMaintenanceReportSchema = createInsertSchema(maintenanceReports);
 
+// Add insert schemas
+export const insertDailyCountSchema = createInsertSchema(dailyCounts).extend({
+  countDate: z.string().or(z.date()),
+  countTime: z.string().or(z.date()),
+  floatEndDollars: z.number(),
+  floatEndTwoDollars: z.number(),
+  atmAmount: z.number(),
+});
+
+export const insertCustomerFeedbackSchema = createInsertSchema(customerFeedback);
+
 // Export types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -230,3 +263,9 @@ export type SelfServeReportContent = z.infer<typeof selfServeReportContentSchema
 export type RepairsReportContent = z.infer<typeof repairsReportContentSchema>;
 export type MaintenanceReport = typeof maintenanceReports.$inferSelect;
 export type InsertMaintenanceReport = z.infer<typeof insertMaintenanceReportSchema>;
+
+// Add to export types
+export type DailyCount = typeof dailyCounts.$inferSelect;
+export type InsertDailyCount = z.infer<typeof insertDailyCountSchema>;
+export type CustomerFeedback = typeof customerFeedback.$inferSelect;
+export type InsertCustomerFeedback = z.infer<typeof insertCustomerFeedbackSchema>;

@@ -12,6 +12,12 @@ import {
   type CarwashCode,
   type InsertCarwashCode,
   type MaintenanceReport,
+  dailyCounts,
+  customerFeedback,
+  type DailyCount,
+  type InsertDailyCount,
+  type CustomerFeedback,
+  type InsertCustomerFeedback,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
@@ -326,6 +332,36 @@ export class DatabaseStorage implements IStorage {
       .from(maintenanceReports)
       .where(sql`DATE(${maintenanceReports.date}) = DATE(${date})`);
     return report;
+  }
+
+  async createDailyCount(count: InsertDailyCount): Promise<DailyCount> {
+    const [newCount] = await db
+      .insert(dailyCounts)
+      .values(count)
+      .returning();
+    return newCount;
+  }
+
+  async getDailyCounts(): Promise<DailyCount[]> {
+    return await db
+      .select()
+      .from(dailyCounts)
+      .orderBy(sql`${dailyCounts.countDate} DESC`);
+  }
+
+  async createCustomerFeedback(feedback: InsertCustomerFeedback): Promise<CustomerFeedback> {
+    const [newFeedback] = await db
+      .insert(customerFeedback)
+      .values(feedback)
+      .returning();
+    return newFeedback;
+  }
+
+  async getCustomerFeedback(): Promise<CustomerFeedback[]> {
+    return await db
+      .select()
+      .from(customerFeedback)
+      .orderBy(sql`${customerFeedback.createdAt} DESC`);
   }
 }
 

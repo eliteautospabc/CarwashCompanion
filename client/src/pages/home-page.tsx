@@ -21,6 +21,8 @@ import ReportsDashboard from "@/components/reports/reports-dashboard";
 import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { useToast } from "@/hooks/use-toast";
 import TaskAnalytics from "@/components/maintenance/task-analytics";
+import { DailyCountForm } from "@/components/dailyCountForm";
+import { CustomerFeedbackForm } from "@/components/customerFeedbackForm";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -76,6 +78,8 @@ export default function HomePage() {
                 <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
                 <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
                 <TabsTrigger value="repairs">Repairs</TabsTrigger>
+                <TabsTrigger value="daily-count">Daily Count</TabsTrigger>
+                <TabsTrigger value="customer-feedback">Customer Feedback</TabsTrigger>
               </div>
               {isOwner && (
                 <div>
@@ -103,6 +107,16 @@ export default function HomePage() {
 
             <TabsContent value="repairs">
               <RepairsForm />
+            </TabsContent>
+
+            <TabsContent value="daily-count" className="space-y-6">
+              <h2 className="text-2xl font-bold">Daily Count</h2>
+              <DailyCountForm />
+            </TabsContent>
+
+            <TabsContent value="customer-feedback" className="space-y-6">
+              <h2 className="text-2xl font-bold">Customer Feedback</h2>
+              <CustomerFeedbackForm />
             </TabsContent>
 
             {/* Owner-specific content */}

@@ -836,6 +836,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Smart Scheduling System API endpoints
+  app.get("/api/schedule/recommendations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const recommendations = await storage.getScheduleRecommendations();
+      res.json(recommendations);
+    } catch (error: any) {
+      console.error("Error fetching schedule recommendations:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch recommendations" });
+    }
+  });
+
+  app.post("/api/schedule/generate", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      // Validate request body
+      const generateRequestSchema = z.object({
+        weatherCondition: z.string().optional(),
+        temperature: z.number().optional()
+      });
+      
+      const { weatherCondition, temperature } = generateRequestSchema.parse(req.body);
+      const tasks = await storage.getTasks();
+
+      // Import SmartScheduler dynamically to avoid circular imports
+      const { SmartScheduler } = await import("../client/src/lib/smart-scheduler");
+      
+      const recommendations = SmartScheduler.generateRecommendations(
+        tasks.filter(task => !task.completedAt),
+        weatherCondition,
+        temperature
+      );
+
+      const optimization = SmartScheduler.optimizeTaskSequence(
+        tasks.filter(task => !task.completedAt),
+        8, // 8 hours available
+        weatherCondition,
+        temperature
+      );
+
+      // Persist recommendations to database
+      const savedRecommendations = [];
+      for (const rec of recommendations.slice(0, 10)) { // Limit to top 10
+        const saved = await storage.createScheduleRecommendation({
+          taskId: rec.taskId,
+          recommendedTime: rec.recommendedTime.toISOString(),
+          priority: rec.priority,
+          reason: rec.reason,
+          weatherCondition: weatherCondition || null,
+          temperature: temperature || null,
+        });
+        savedRecommendations.push(saved);
+      }
+
+      // Persist optimization to database
+      const savedOptimization = await storage.createScheduleOptimization({
+        date: new Date().toISOString(),
+        suggestedSequence: optimization.suggestedSequence.map(id => id.toString()),
+        estimatedDuration: optimization.estimatedDuration,
+        weatherSuitability: optimization.weatherSuitability,
+        recommendations: optimization.recommendations,
+      });
+
+      res.json({
+        recommendations,
+        optimization,
+        saved: {
+          recommendationIds: savedRecommendations.map(r => r.id),
+          optimizationId: savedOptimization.id
+        }
+      });
+    } catch (error: any) {
+      console.error("Error generating schedule:", error);
+      res.status(500).json({ message: error.message || "Failed to generate schedule" });
+    }
+  });
+
+  app.get("/api/schedule/optimizations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const optimizations = await storage.getScheduleOptimizations();
+      res.json(optimizations);
+    } catch (error: any) {
+      console.error("Error fetching schedule optimizations:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch optimizations" });
+    }
+  });
+
+  app.get("/api/schedule/latest", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const optimizations = await storage.getScheduleOptimizations();
+      const recommendations = await storage.getScheduleRecommendations();
+      
+      if (optimizations.length === 0) {
+        return res.json(null);
+      }
+
+      const latestOptimization = optimizations[0]; // Latest first from storage ordering
+      const relatedRecommendations = recommendations.filter(rec => !rec.isCompleted);
+
+      res.json({
+        recommendations: relatedRecommendations.slice(0, 10),
+        optimization: {
+          suggestedSequence: latestOptimization.suggestedSequence,
+          estimatedDuration: latestOptimization.estimatedDuration,
+          weatherSuitability: latestOptimization.weatherSuitability,
+          recommendations: latestOptimization.recommendations
+        }
+      });
+    } catch (error: any) {
+      console.error("Error fetching latest schedule:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch latest schedule" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -2,7 +2,12 @@ import {
   users,
   reports,
   maintenanceTasks,
+  maintenanceReports,
   carwashCodes,
+  scheduleRecommendations,
+  scheduleOptimizations,
+  dailyCounts,
+  customerFeedback,
   type User,
   type InsertUser,
   type Report,
@@ -12,12 +17,14 @@ import {
   type CarwashCode,
   type InsertCarwashCode,
   type MaintenanceReport,
-  dailyCounts,
-  customerFeedback,
   type DailyCount,
   type InsertDailyCount,
   type CustomerFeedback,
   type InsertCustomerFeedback,
+  type SelectScheduleRecommendation,
+  type InsertScheduleRecommendation,
+  type SelectScheduleOptimization,
+  type InsertScheduleOptimization,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
@@ -26,6 +33,30 @@ import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 
 const PostgresSessionStore = connectPg(session);
+
+// Define the storage interface
+interface IStorage {
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  getUsers(): Promise<User[]>;
+  updateUser(id: number, data: Partial<Omit<User, "id">>): Promise<User>;
+  deleteUser(id: number): Promise<void>;
+  createReport(report: InsertReport): Promise<Report>;
+  getReports(): Promise<Report[]>;
+  getReportById(id: number): Promise<Report | undefined>;
+  updateReportStatus(id: number, status: "pending" | "completed"): Promise<void>;
+  createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
+  getTasks(): Promise<MaintenanceTask[]>;
+  updateTask(id: number, data: Partial<InsertMaintenanceTask>): Promise<MaintenanceTask>;
+  completeTask(id: number, userId: number): Promise<MaintenanceTask>;
+  uncompleteTask(id: number): Promise<MaintenanceTask>;
+  // Smart Scheduling System methods
+  createScheduleRecommendation(recommendation: InsertScheduleRecommendation): Promise<SelectScheduleRecommendation>;
+  getScheduleRecommendations(): Promise<SelectScheduleRecommendation[]>;
+  createScheduleOptimization(optimization: InsertScheduleOptimization): Promise<SelectScheduleOptimization>;
+  getScheduleOptimizations(): Promise<SelectScheduleOptimization[]>;
+}
 
 export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
@@ -362,6 +393,70 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(customerFeedback)
       .orderBy(sql`${customerFeedback.createdAt} DESC`);
+  }
+
+  // Smart Scheduling System methods
+  async createScheduleRecommendation(recommendation: InsertScheduleRecommendation): Promise<SelectScheduleRecommendation> {
+    const [newRecommendation] = await db
+      .insert(scheduleRecommendations)
+      .values({
+        taskId: recommendation.taskId,
+        recommendedTime: new Date(recommendation.recommendedTime),
+        priority: recommendation.priority,
+        reason: recommendation.reason,
+        weatherCondition: recommendation.weatherCondition || null,
+        temperature: recommendation.temperature || null,
+        isCompleted: false,
+      })
+      .returning();
+    return newRecommendation;
+  }
+
+  async getScheduleRecommendations(): Promise<SelectScheduleRecommendation[]> {
+    return await db
+      .select()
+      .from(scheduleRecommendations)
+      .orderBy(sql`${scheduleRecommendations.createdAt} DESC`);
+  }
+
+  async createScheduleOptimization(optimization: InsertScheduleOptimization): Promise<SelectScheduleOptimization> {
+    const [newOptimization] = await db
+      .insert(scheduleOptimizations)
+      .values({
+        date: optimization.date ? new Date(optimization.date) : new Date(),
+        suggestedSequence: optimization.suggestedSequence.map(id => parseInt(id.toString())),
+        estimatedDuration: optimization.estimatedDuration,
+        weatherSuitability: optimization.weatherSuitability,
+        recommendations: optimization.recommendations,
+        actualDuration: optimization.actualDuration || null,
+        efficiencyRating: optimization.efficiencyRating || null,
+      })
+      .returning();
+    return newOptimization;
+  }
+
+  async getScheduleOptimizations(): Promise<SelectScheduleOptimization[]> {
+    return await db
+      .select()
+      .from(scheduleOptimizations)
+      .orderBy(sql`${scheduleOptimizations.createdAt} DESC`);
+  }
+
+  async markRecommendationCompleted(id: number): Promise<void> {
+    await db
+      .update(scheduleRecommendations)
+      .set({ isCompleted: true })
+      .where(sql`${scheduleRecommendations.id} = ${id}`);
+  }
+
+  async updateOptimizationResults(id: number, actualDuration: number, efficiencyRating: number): Promise<void> {
+    await db
+      .update(scheduleOptimizations)
+      .set({ 
+        actualDuration,
+        efficiencyRating,
+      })
+      .where(sql`${scheduleOptimizations.id} = ${id}`);
   }
 }
 

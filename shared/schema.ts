@@ -169,6 +169,35 @@ export const dailyCounts = pgTable("daily_counts", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Smart Scheduling System tables
+export const scheduleRecommendations = pgTable("schedule_recommendations", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull().references(() => maintenanceTasks.id),
+  recommendedTime: timestamp("recommended_time").notNull(),
+  priority: text("priority", {
+    enum: ["urgent", "high", "medium", "low"]
+  }).notNull(),
+  reason: text("reason").notNull(),
+  weatherCondition: text("weather_condition"),
+  temperature: integer("temperature"),
+  isCompleted: boolean("is_completed").default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const scheduleOptimizations = pgTable("schedule_optimizations", {
+  id: serial("id").primaryKey(),
+  date: timestamp("date").notNull().defaultNow(),
+  suggestedSequence: integer("suggested_sequence").array().notNull(), // Array of task IDs
+  estimatedDuration: integer("estimated_duration").notNull(), // in minutes
+  weatherSuitability: text("weather_suitability", {
+    enum: ["optimal", "good", "poor", "unsuitable"]
+  }).notNull(),
+  recommendations: text("recommendations").array().notNull(),
+  actualDuration: integer("actual_duration"), // Filled after completion
+  efficiencyRating: integer("efficiency_rating"), // 1-10 scale
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const customerFeedback = pgTable("customer_feedback", {
   id: serial("id").primaryKey(),
   feedback: text("feedback").notNull(),
@@ -269,3 +298,11 @@ export type DailyCount = typeof dailyCounts.$inferSelect;
 export type InsertDailyCount = z.infer<typeof insertDailyCountSchema>;
 export type CustomerFeedback = typeof customerFeedback.$inferSelect;
 export type InsertCustomerFeedback = z.infer<typeof insertCustomerFeedbackSchema>;
+
+// Export scheduling types
+export const insertScheduleRecommendationSchema = createInsertSchema(scheduleRecommendations);
+export const insertScheduleOptimizationSchema = createInsertSchema(scheduleOptimizations);
+export type SelectScheduleRecommendation = typeof scheduleRecommendations.$inferSelect;
+export type InsertScheduleRecommendation = z.infer<typeof insertScheduleRecommendationSchema>;
+export type SelectScheduleOptimization = typeof scheduleOptimizations.$inferSelect;
+export type InsertScheduleOptimization = z.infer<typeof insertScheduleOptimizationSchema>;

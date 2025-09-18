@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ToastProvider } from "@/hooks/use-toast";
 import { NotificationProvider } from "@/hooks/use-notifications";
+import { OfflineProvider } from "@/hooks/use-offline";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import { AppLayout } from "@/components/layout/app-layout";
@@ -160,10 +161,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthProvider>
-          <AppWithNotifications />
-          <Toaster />
-        </AuthProvider>
+        <OfflineProvider>
+          <AuthProvider>
+            <AppWithNotifications />
+            <Toaster />
+          </AuthProvider>
+        </OfflineProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

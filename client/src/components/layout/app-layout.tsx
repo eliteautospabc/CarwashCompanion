@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { OfflineBanner } from "@/components/offline/offline-banner";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -37,7 +38,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto">
-        <div className="p-4 sm:p-6 pt-16 lg:pt-6">
+        <div className="p-4 sm:p-6 pt-16 lg:pt-6 space-y-4">
+          <OfflineBanner />
           {children}
         </div>
       </main>

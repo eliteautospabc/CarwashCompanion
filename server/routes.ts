@@ -952,6 +952,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Weather-Based Suggestions API endpoints
+  app.get("/api/weather/current", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { weatherService } = await import("./weather-service");
+      const weatherData = await weatherService.getWeatherData();
+      res.json(weatherData);
+    } catch (error: any) {
+      console.error("Error fetching weather data:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch weather data" });
+    }
+  });
+
+  app.get("/api/weather/suggestions", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tasks = await storage.getTasks();
+      const { weatherService } = await import("./weather-service");
+      const { WeatherSuggestionEngine } = await import("../shared/weather");
+      
+      const weatherData = await weatherService.getWeatherData();
+      const suggestions = WeatherSuggestionEngine.generateWeatherSuggestions(
+        tasks.filter(task => !task.completedAt),
+        weatherData
+      );
+      
+      const insights = WeatherSuggestionEngine.getWeatherInsights(weatherData);
+      
+      res.json({
+        suggestions: suggestions.slice(0, 15), // Limit to top 15 suggestions
+        insights,
+        weatherData: {
+          current: weatherData.current,
+          forecast: weatherData.forecast.slice(0, 3) // Next 3 days
+        }
+      });
+    } catch (error: any) {
+      console.error("Error generating weather suggestions:", error);
+      res.status(500).json({ message: error.message || "Failed to generate weather suggestions" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

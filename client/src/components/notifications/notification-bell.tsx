@@ -25,19 +25,13 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
 
   // Fetch notification settings
-  const { data: settings } = useQuery({
+  const { data: settings = {} } = useQuery({
     queryKey: ["/api/notifications/settings"],
   });
 
   // Update notification settings
   const updateSettingsMutation = useMutation({
-    mutationFn: (updates: any) => apiRequest("/api/notifications/settings", {
-      method: "PUT",
-      body: JSON.stringify(updates),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }),
+    mutationFn: (updates: any) => apiRequest("PUT", "/api/notifications/settings", updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/settings"] });
       toast({

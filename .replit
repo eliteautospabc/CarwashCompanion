@@ -15,8 +15,8 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 36561
-externalPort = 3001
+localPort = 39779
+externalPort = 3000
 
 [workflows]
 runButton = "Project"
@@ -44,3 +44,6 @@ task = "packager.installForAll"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[agent]
+integrations = ["javascript_object_storage:1.0.0"]

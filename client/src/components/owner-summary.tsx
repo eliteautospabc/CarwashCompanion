@@ -80,13 +80,13 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* General Maintenance Section */}
       <div>
         <h3 className="text-xl font-semibold mb-4" data-testid="text-general-maintenance-title">
           General Maintenance
         </h3>
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card 
             className="cursor-pointer hover:shadow-md transition-shadow" 
             onClick={() => onNavigateToMaintenance('completed')}
@@ -139,7 +139,7 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
             View All Reports →
           </button>
         </div>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Card data-testid="card-rewash-ultimate">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center justify-between">

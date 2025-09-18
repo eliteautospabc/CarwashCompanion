@@ -2,6 +2,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { CameraCapture } from "@/components/camera-capture";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Accordion,
@@ -34,6 +35,7 @@ import {
   User,
   MoveUp,
   MoveDown,
+  Camera,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MaintenanceTask } from "@shared/schema";
@@ -243,6 +245,7 @@ export default function Checklist({ statusFilter = 'all' }: ChecklistProps) {
   const queryClient = useQueryClient();
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTask, setEditingTask] = useState<MaintenanceTask | null>(null);
+  const [capturedImages, setCapturedImages] = useState<{[key: number]: File[]}>({});
   const isOwner = user?.role === "owner";
 
   const { data: allTasks, isLoading } = useQuery<MaintenanceTask[]>({
@@ -529,18 +532,37 @@ export default function Checklist({ statusFilter = 'all' }: ChecklistProps) {
                         className="p-4 rounded-lg border"
                       >
                         <div className="flex items-start justify-between">
-                          <div className="flex items-start gap-2">
+                          <div className="flex items-start gap-3">
                             {!isOwner && (
-                              <Checkbox
-                                checked={!!task.completedAt}
-                                onCheckedChange={(checked) => {
-                                  updateCompletionMutation.mutate({
-                                    id: task.id,
-                                    completed: checked,
-                                  });
-                                }}
-                                disabled={updateCompletionMutation.isPending}
-                              />
+                              <>
+                                <Checkbox
+                                  checked={!!task.completedAt}
+                                  onCheckedChange={(checked) => {
+                                    updateCompletionMutation.mutate({
+                                      id: task.id,
+                                      completed: checked,
+                                    });
+                                  }}
+                                  disabled={updateCompletionMutation.isPending}
+                                  data-testid={`checkbox-task-${task.id}`}
+                                />
+                                <CameraCapture
+                                  onCapture={(file) => {
+                                    setCapturedImages(prev => ({
+                                      ...prev,
+                                      [task.id]: [...(prev[task.id] || []), file]
+                                    }));
+                                    toast({
+                                      title: "Photo captured!",
+                                      description: "Added photo to maintenance report",
+                                    });
+                                  }}
+                                  className="h-8 w-8 p-1"
+                                  data-testid={`button-camera-task-${task.id}`}
+                                >
+                                  <Camera className="w-4 h-4" />
+                                </CameraCapture>
+                              </>
                             )}
                             <div>
                               <div className="font-medium">{task.name}</div>

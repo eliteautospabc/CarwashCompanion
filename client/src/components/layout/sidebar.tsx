@@ -16,11 +16,19 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 
-export function Sidebar() {
+interface SidebarProps {
+  onNavigate?: () => void;
+}
+
+export function Sidebar({ onNavigate }: SidebarProps = {}) {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
 
   const isOwner = user?.role === "owner";
+
+  const handleNavClick = () => {
+    onNavigate?.();
+  };
 
   // Common navigation items for both staff and owner
   const commonNav = [
@@ -71,11 +79,12 @@ export function Sidebar() {
                   location === item.href
                     ? "bg-secondary text-secondary-foreground"
                     : "text-muted-foreground hover:bg-secondary/80 hover:text-secondary-foreground",
-                  "group flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors"
+                  "group flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors touch-manipulation"
                 )}
+                onClick={handleNavClick}
               >
                 <Icon className="mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
-                {item.name}
+                <span className="truncate">{item.name}</span>
               </Link>
             );
           })}

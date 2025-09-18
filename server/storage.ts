@@ -8,6 +8,8 @@ import {
   scheduleOptimizations,
   dailyCounts,
   customerFeedback,
+  notifications,
+  notificationSettings,
   type User,
   type InsertUser,
   type Report,
@@ -25,6 +27,10 @@ import {
   type InsertScheduleRecommendation,
   type SelectScheduleOptimization,
   type InsertScheduleOptimization,
+  type Notification,
+  type InsertNotification,
+  type NotificationSettings,
+  type InsertNotificationSettings,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
@@ -56,6 +62,17 @@ interface IStorage {
   getScheduleRecommendations(): Promise<SelectScheduleRecommendation[]>;
   createScheduleOptimization(optimization: InsertScheduleOptimization): Promise<SelectScheduleOptimization>;
   getScheduleOptimizations(): Promise<SelectScheduleOptimization[]>;
+  // Real-time Notifications System methods
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotifications(userId: number, limit?: number, includeRead?: boolean): Promise<Notification[]>;
+  getUnreadNotificationsCount(userId: number): Promise<number>;
+  markNotificationAsRead(id: number): Promise<void>;
+  markAllNotificationsAsRead(userId: number): Promise<void>;
+  archiveNotification(id: number): Promise<void>;
+  deleteExpiredNotifications(): Promise<void>;
+  getNotificationSettings(userId: number): Promise<NotificationSettings | undefined>;
+  updateNotificationSettings(userId: number, settings: Partial<InsertNotificationSettings>): Promise<NotificationSettings>;
+  createNotificationSettings(settings: InsertNotificationSettings): Promise<NotificationSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -471,6 +488,109 @@ export class DatabaseStorage implements IStorage {
   // Alias for compatibility
   async getFeedback(): Promise<CustomerFeedback[]> {
     return this.getCustomerFeedback();
+  }
+
+  // Real-time Notifications System methods
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [newNotification] = await db
+      .insert(notifications)
+      .values({
+        ...notification,
+        createdAt: new Date(),
+      })
+      .returning();
+    return newNotification;
+  }
+
+  async getNotifications(userId: number, limit = 50, includeRead = true): Promise<Notification[]> {
+    const whereClause = includeRead 
+      ? sql`${notifications.userId} = ${userId} AND ${notifications.isArchived} = false`
+      : sql`${notifications.userId} = ${userId} AND ${notifications.isArchived} = false AND ${notifications.isRead} = false`;
+
+    return await db
+      .select()
+      .from(notifications)
+      .where(whereClause)
+      .orderBy(sql`${notifications.createdAt} DESC`)
+      .limit(limit);
+  }
+
+  async getUnreadNotificationsCount(userId: number): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(notifications)
+      .where(sql`${notifications.userId} = ${userId} AND ${notifications.isRead} = false`);
+    
+    return result[0]?.count || 0;
+  }
+
+  async markNotificationAsRead(notificationId: number): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ 
+        isRead: true,
+        readAt: new Date(),
+      })
+      .where(sql`${notifications.id} = ${notificationId}`);
+  }
+
+  async markAllNotificationsAsRead(userId: number): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ 
+        isRead: true,
+        readAt: new Date(),
+      })
+      .where(sql`${notifications.userId} = ${userId} AND ${notifications.isRead} = false`);
+  }
+
+  async archiveNotification(notificationId: number): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isArchived: true })
+      .where(sql`${notifications.id} = ${notificationId}`);
+  }
+
+  async deleteExpiredNotifications(): Promise<void> {
+    await db
+      .delete(notifications)
+      .where(sql`${notifications.expiresAt} IS NOT NULL AND ${notifications.expiresAt} < NOW()`);
+  }
+
+  // Notification settings methods
+  async getNotificationSettings(userId: number): Promise<NotificationSettings | null> {
+    const result = await db
+      .select()
+      .from(notificationSettings)
+      .where(sql`${notificationSettings.userId} = ${userId}`)
+      .limit(1);
+    
+    return result[0] || null;
+  }
+
+  async createNotificationSettings(settings: InsertNotificationSettings): Promise<NotificationSettings> {
+    const [newSettings] = await db
+      .insert(notificationSettings)
+      .values({
+        ...settings,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return newSettings;
+  }
+
+  async updateNotificationSettings(userId: number, updates: Partial<InsertNotificationSettings>): Promise<NotificationSettings> {
+    const [updatedSettings] = await db
+      .update(notificationSettings)
+      .set({ 
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(sql`${notificationSettings.userId} = ${userId}`)
+      .returning();
+    
+    return updatedSettings;
   }
 }
 

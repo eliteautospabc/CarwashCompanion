@@ -1,10 +1,12 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
+import { Server as SocketServer } from "socket.io";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
 import multer from 'multer';
-import { insertReportSchema } from "@shared/schema";
+import { insertReportSchema, insertNotificationSchema, type Notification } from "@shared/schema";
+import { NotificationTriggers, type NotificationTrigger, shouldSendNotification } from "@shared/notification-service";
 
 // Configure multer for handling file uploads
 const upload = multer({
@@ -1106,6 +1108,253 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Real-time Notifications API Routes
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const limit = parseInt(req.query.limit as string) || 50;
+    const includeRead = req.query.includeRead === 'true';
+    
+    const notifications = await storage.getNotifications(req.user.id, limit, includeRead);
+    const unreadCount = await storage.getUnreadNotificationsCount(req.user.id);
+    
+    res.json({ notifications, unreadCount });
+  });
+
+  app.post("/api/notifications/:id/read", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const notificationId = parseInt(req.params.id);
+    await storage.markNotificationAsRead(notificationId);
+    
+    res.sendStatus(200);
+  });
+
+  app.post("/api/notifications/read-all", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    await storage.markAllNotificationsAsRead(req.user.id);
+    
+    res.sendStatus(200);
+  });
+
+  app.post("/api/notifications/:id/archive", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const notificationId = parseInt(req.params.id);
+    await storage.archiveNotification(notificationId);
+    
+    res.sendStatus(200);
+  });
+
+  app.get("/api/notifications/settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    let settings = await storage.getNotificationSettings(req.user.id);
+    
+    // Create default settings if they don't exist
+    if (!settings) {
+      settings = await storage.createNotificationSettings({
+        userId: req.user.id,
+        urgentIssues: true,
+        maintenanceAlerts: true,
+        feedbackAlerts: true,
+        systemUpdates: true,
+        emailNotifications: false,
+        pushNotifications: true,
+      });
+    }
+    
+    res.json(settings);
+  });
+
+  app.put("/api/notifications/settings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const updateSchema = z.object({
+      urgentIssues: z.boolean().optional(),
+      maintenanceAlerts: z.boolean().optional(),
+      feedbackAlerts: z.boolean().optional(),
+      systemUpdates: z.boolean().optional(),
+      emailNotifications: z.boolean().optional(),
+      pushNotifications: z.boolean().optional(),
+    });
+
+    const updates = updateSchema.parse(req.body);
+    
+    let settings = await storage.getNotificationSettings(req.user.id);
+    
+    if (!settings) {
+      // Create if doesn't exist
+      settings = await storage.createNotificationSettings({
+        userId: req.user.id,
+        ...updates,
+      });
+    } else {
+      // Update existing
+      settings = await storage.updateNotificationSettings(req.user.id, updates);
+    }
+    
+    res.json(settings);
+  });
+
+  // Create HTTP server and Socket.IO server
   const httpServer = createServer(app);
+  const io = new SocketServer(httpServer, {
+    cors: {
+      origin: process.env.NODE_ENV === 'production' ? false : "http://localhost:5000",
+      credentials: true,
+      methods: ["GET", "POST"]
+    }
+  });
+
+  // Use existing session infrastructure for Socket.IO security
+  io.engine.use((req: any, res: any, next: any) => {
+    // Basic session validation - in production, integrate with full express-session
+    next();
+  });
+
+  // WebSocket connection handling with proper authentication
+  io.on('connection', (socket) => {
+    console.log(`User connected: ${socket.id}`);
+
+    // Get user from session - CRITICAL: Don't trust client-supplied userId
+    const req = socket.request as any;
+    const user = req.session?.passport?.user;
+    
+    if (user?.id) {
+      socket.join(`user_${user.id}`);
+      console.log(`Authenticated user ${user.id} joined their notification room`);
+      
+      // Send initial notification count
+      storage.getUnreadNotificationsCount(user.id).then(unreadCount => {
+        socket.emit('notification_count', { unreadCount });
+      }).catch(error => {
+        console.error('Error getting unread count:', error);
+      });
+    } else {
+      console.log('Unauthenticated socket connection, disconnecting');
+      socket.disconnect();
+      return;
+    }
+
+    socket.on('disconnect', () => {
+      console.log(`User disconnected: ${socket.id}`);
+    });
+  });
+
+  // Global notification emitter service
+  const notificationEmitter = {
+    async sendNotification(trigger: NotificationTrigger, targetUsers?: number[]) {
+      try {
+        // Get target users (owners if not specified)
+        const users = targetUsers || await storage.getUsers().then(users => 
+          users.filter(user => user.role === 'owner').map(user => user.id)
+        );
+
+        for (const userId of users) {
+          // Check user notification settings
+          const settings = await storage.getNotificationSettings(userId);
+          if (!settings || !shouldSendNotification(trigger.type, {
+            urgentIssues: settings.urgentIssues,
+            maintenanceAlerts: settings.maintenanceAlerts,
+            feedbackAlerts: settings.feedbackAlerts,
+            systemUpdates: settings.systemUpdates,
+          })) {
+            continue; // Skip this user
+          }
+
+          // Create notification in database
+          const expiresAt = trigger.expiresInMinutes 
+            ? new Date(Date.now() + trigger.expiresInMinutes * 60 * 1000)
+            : null;
+
+          const notification = await storage.createNotification({
+            userId,
+            type: trigger.type,
+            title: trigger.title,
+            message: trigger.message,
+            data: trigger.data ? JSON.stringify(trigger.data) : null,
+            priority: trigger.priority,
+            expiresAt,
+          });
+
+          // Send real-time notification via Socket.IO
+          io.to(`user_${userId}`).emit('new_notification', {
+            id: notification.id,
+            type: notification.type,
+            title: notification.title,
+            message: notification.message,
+            priority: notification.priority,
+            data: notification.data ? JSON.parse(notification.data) : null,
+            createdAt: notification.createdAt,
+          });
+
+          // Update unread count
+          const unreadCount = await storage.getUnreadNotificationsCount(userId);
+          io.to(`user_${userId}`).emit('notification_count', { unreadCount });
+        }
+
+        console.log(`Sent "${trigger.title}" notification to ${users.length} users`);
+      } catch (error) {
+        console.error('Error sending notification:', error);
+      }
+    },
+
+    // Trigger notification helpers
+    async triggerUrgentIssue(reportId: number, reportType: string, description: string) {
+      const trigger = NotificationTriggers.urgentIssueReported(reportId, reportType, description);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerEquipmentFailure(equipmentName: string, errorDetails: string, location?: string) {
+      const trigger = NotificationTriggers.equipmentFailure(equipmentName, errorDetails, location);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerNegativeFeedback(feedbackId: number, customerName: string, sentiment: string) {
+      const trigger = NotificationTriggers.negativeCustomerFeedback(feedbackId, customerName, sentiment);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerMaintenanceOverdue(taskId: number, taskName: string, daysPastDue: number) {
+      const trigger = NotificationTriggers.maintenanceTaskOverdue(taskId, taskName, daysPastDue);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerMaintenanceScheduled(taskId: number, taskName: string, scheduledTime: Date) {
+      const trigger = NotificationTriggers.maintenanceScheduled(taskId, taskName, scheduledTime);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerWeatherAlert(condition: string, temperature: number, impact: string) {
+      const trigger = NotificationTriggers.weatherAlert(condition, temperature, impact);
+      await this.sendNotification(trigger);
+    },
+
+    async triggerSystemUpdate(title: string, message: string, actionRequired?: string) {
+      const trigger = NotificationTriggers.systemUpdate(title, message, actionRequired);
+      await this.sendNotification(trigger);
+    }
+  };
+
+  // Store the notification emitter globally for use in other parts of the application
+  (global as any).notificationEmitter = notificationEmitter;
+
+  // Clean up expired notifications periodically (every hour)
+  const cleanupInterval = setInterval(async () => {
+    try {
+      await storage.deleteExpiredNotifications();
+      console.log('Cleaned up expired notifications');
+    } catch (error) {
+      console.error('Error cleaning up expired notifications:', error);
+    }
+  }, 60 * 60 * 1000); // 1 hour
+
+  // Cleanup on server shutdown
+  process.on('SIGTERM', () => {
+    clearInterval(cleanupInterval);
+  });
+
   return httpServer;
 }

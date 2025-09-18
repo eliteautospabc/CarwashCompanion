@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { useWeather } from "@/hooks/use-weather";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
@@ -26,6 +27,7 @@ export default function Header() {
           )}
 
           <div className="flex items-center space-x-4">
+            {user?.role === "owner" && <NotificationBell />}
             <span className="text-sm font-medium">
               {user?.username} ({user?.role})
             </span>

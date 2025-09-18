@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { numeric } from "drizzle-orm/pg-core";
@@ -306,3 +306,50 @@ export type SelectScheduleRecommendation = typeof scheduleRecommendations.$infer
 export type InsertScheduleRecommendation = z.infer<typeof insertScheduleRecommendationSchema>;
 export type SelectScheduleOptimization = typeof scheduleOptimizations.$inferSelect;
 export type InsertScheduleOptimization = z.infer<typeof insertScheduleOptimizationSchema>;
+
+// Real-time Notifications System
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // urgent, maintenance, feedback, system, etc.
+  title: varchar("title", { length: 255 }).notNull(),
+  message: text("message").notNull(),
+  data: jsonb("data"), // Additional structured data for the notification
+  priority: varchar("priority", { length: 20 }).default("normal").notNull(), // urgent, high, normal, low
+  isRead: boolean("is_read").default(false).notNull(),
+  isArchived: boolean("is_archived").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  readAt: timestamp("read_at"),
+  expiresAt: timestamp("expires_at"), // Optional expiration for notifications
+});
+
+export const notificationSettings = pgTable("notification_settings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  urgentIssues: boolean("urgent_issues").default(true).notNull(),
+  maintenanceAlerts: boolean("maintenance_alerts").default(true).notNull(),
+  feedbackAlerts: boolean("feedback_alerts").default(true).notNull(),
+  systemUpdates: boolean("system_updates").default(true).notNull(),
+  emailNotifications: boolean("email_notifications").default(false).notNull(),
+  pushNotifications: boolean("push_notifications").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Notification schemas
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertNotificationSettingsSchema = createInsertSchema(notificationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Notification types
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type NotificationSettings = typeof notificationSettings.$inferSelect;
+export type InsertNotificationSettings = z.infer<typeof insertNotificationSettingsSchema>;

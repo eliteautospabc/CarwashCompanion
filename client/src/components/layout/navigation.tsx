@@ -1,10 +1,11 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { 
   Car, Wind, Wrench, 
   CheckSquare, Settings, FileText, KeyRound,
-  Users, ClipboardList
+  Users, ClipboardList, MessageCircle, LogOut
 } from "lucide-react";
 
 const staffLinks = [
@@ -50,6 +51,11 @@ const ownerLinks = [
     href: "/users",
     icon: Users,
     label: "User Management"
+  },
+  {
+    href: "/feedback/analysis",
+    icon: MessageCircle,
+    label: "Feedback Analysis"
   },
   { 
     href: "/settings", 

@@ -51,15 +51,23 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
     }
   });
 
-  // Calculate code counts by wash type and status
+  // Calculate repair counts from reports
+  const repairReports = reports?.filter(report => report.type === "repairs") || [];
+  const pendingRepairs = repairReports.filter(report => report.status === "pending");
+  const completedRepairs = repairReports.filter(report => report.status === "completed");
+  
+  // Calculate code counts by wash type and status (exclude archived)
   const now = new Date();
   const codeStats = {
-    ultimate: { used: 0, expired: 0, valid: 0 },
-    deluxe: { used: 0, expired: 0, valid: 0 },
-    basic: { used: 0, expired: 0, valid: 0 },
+    ultimate: { valid: 0, used: 0, expired: 0 },
+    deluxe: { valid: 0, used: 0, expired: 0 },
+    basic: { valid: 0, used: 0, expired: 0 },
   };
 
   codes?.forEach(code => {
+    // Skip archived codes - only count active and used codes
+    if (code.status === "archived") return;
+    
     const type = code.type as keyof typeof codeStats;
     if (code.status === "used") {
       codeStats[type].used++;
@@ -70,7 +78,6 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
         codeStats[type].valid++;
       }
     }
-    // Archived codes are not counted in any category
   });
 
   const isLoading = tasksLoading || reportsLoading || codesLoading;
@@ -225,6 +232,42 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
         </div>
       </div>
 
+      {/* Repairs Summary Section */}
+      <div>
+        <h3 className="text-xl font-semibold mb-4" data-testid="text-repairs-summary-title">
+          Repairs Summary
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card data-testid="card-repairs-pending">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Pending Repairs</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-orange-600" data-testid="text-pending-repairs-count">
+                {pendingRepairs.length}
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">
+                Repairs awaiting completion
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-repairs-completed">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Completed Repairs</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-green-600" data-testid="text-completed-repairs-count">
+                {completedRepairs.length}
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">
+                Repairs successfully completed
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
       {/* Code Database Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -251,6 +294,12 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600" data-testid="text-ultimate-valid-count">
+                    {codeStats.ultimate.valid}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Valid</p>
+                </div>
+                <div className="text-center">
                   <div className="text-2xl font-bold text-red-600" data-testid="text-ultimate-used-count">
                     {codeStats.ultimate.used}
                   </div>
@@ -261,12 +310,6 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
                     {codeStats.ultimate.expired}
                   </div>
                   <p className="text-sm text-muted-foreground">Expired</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600" data-testid="text-ultimate-valid-count">
-                    {codeStats.ultimate.valid}
-                  </div>
-                  <p className="text-sm text-muted-foreground">Valid</p>
                 </div>
               </div>
             </CardContent>
@@ -283,6 +326,12 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600" data-testid="text-deluxe-valid-count">
+                    {codeStats.deluxe.valid}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Valid</p>
+                </div>
+                <div className="text-center">
                   <div className="text-2xl font-bold text-red-600" data-testid="text-deluxe-used-count">
                     {codeStats.deluxe.used}
                   </div>
@@ -293,12 +342,6 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
                     {codeStats.deluxe.expired}
                   </div>
                   <p className="text-sm text-muted-foreground">Expired</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600" data-testid="text-deluxe-valid-count">
-                    {codeStats.deluxe.valid}
-                  </div>
-                  <p className="text-sm text-muted-foreground">Valid</p>
                 </div>
               </div>
             </CardContent>
@@ -315,6 +358,12 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600" data-testid="text-basic-valid-count">
+                    {codeStats.basic.valid}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Valid</p>
+                </div>
+                <div className="text-center">
                   <div className="text-2xl font-bold text-red-600" data-testid="text-basic-used-count">
                     {codeStats.basic.used}
                   </div>
@@ -325,12 +374,6 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
                     {codeStats.basic.expired}
                   </div>
                   <p className="text-sm text-muted-foreground">Expired</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600" data-testid="text-basic-valid-count">
-                    {codeStats.basic.valid}
-                  </div>
-                  <p className="text-sm text-muted-foreground">Valid</p>
                 </div>
               </div>
             </CardContent>

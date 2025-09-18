@@ -51,7 +51,8 @@ interface IStorage {
   createReport(report: InsertReport): Promise<Report>;
   getReports(): Promise<Report[]>;
   getReportById(id: number): Promise<Report | undefined>;
-  updateReportStatus(id: number, status: "pending" | "completed"): Promise<void>;
+  updateReportStatus(id: number, status: "pending" | "completed" | "archived"): Promise<void>;
+  archiveReport(id: number): Promise<void>;
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
   getTasks(): Promise<MaintenanceTask[]>;
   updateTask(id: number, data: Partial<InsertMaintenanceTask>): Promise<MaintenanceTask>;
@@ -145,9 +146,15 @@ export class DatabaseStorage implements IStorage {
     return report;
   }
 
-  async updateReportStatus(id: number, status: "pending" | "completed"): Promise<void> {
+  async updateReportStatus(id: number, status: "pending" | "completed" | "archived"): Promise<void> {
     await db.update(reports)
       .set({ status })
+      .where(sql`${reports.id} = ${id}`);
+  }
+
+  async archiveReport(id: number): Promise<void> {
+    await db.update(reports)
+      .set({ status: "archived" })
       .where(sql`${reports.id} = ${id}`);
   }
 

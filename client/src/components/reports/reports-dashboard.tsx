@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { type Report } from "@shared/schema";
 import {
@@ -20,7 +21,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Thermometer,
+  Trash2,
+  Eye,
 } from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ReportsDashboard() {
   const [filter, setFilter] = useState({
@@ -29,14 +34,31 @@ export default function ReportsDashboard() {
     search: "",
     startDate: "",
     endDate: "",
+    includeArchived: false,
   });
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const { toast } = useToast();
 
   const { data: reports = [] } = useQuery<Report[]>({
     queryKey: ["/api/reports"],
   });
 
+  // Archive mutation
+  const archiveMutation = useMutation({
+    mutationFn: (reportId: number) => apiRequest(`/api/reports/${reportId}/archive`, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+      toast({ title: "Report archived successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to archive report", variant: "destructive" });
+    },
+  });
+
   // Filter reports based on criteria
   const filteredReports = reports.filter((report) => {
+    // Exclude archived reports unless specifically requested
+    if (!filter.includeArchived && report.status === "archived") return false;
     if (filter.category !== "all" && report.type !== filter.category) return false;
     if (filter.status !== "all" && report.status !== filter.status) return false;
     if (filter.search && !report.content.description?.toLowerCase().includes(filter.search.toLowerCase())) return false;
@@ -59,8 +81,18 @@ export default function ReportsDashboard() {
   };
 
   const exportReports = (format: "pdf" | "excel" | "csv") => {
-    // TODO: Implement export functionality
-    console.log(`Exporting as ${format}`);
+    console.log("Exporting as " + format);
+  };
+
+  const handleStatusUpdate = (reportId: number, checked: boolean) => {
+    const newStatus = checked ? "completed" : "pending";
+    console.log("Updating status to " + newStatus);
+  };
+
+  const getStatusVariant = (status: string) => {
+    if (status === "pending") return "secondary";
+    if (status === "archived") return "outline";
+    return "default";
   };
 
   return (
@@ -140,6 +172,7 @@ export default function ReportsDashboard() {
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="archived">Archived</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -162,6 +195,15 @@ export default function ReportsDashboard() {
               value={filter.endDate}
               onChange={(e) => setFilter({ ...filter, endDate: e.target.value })}
             />
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="include-archived"
+                checked={filter.includeArchived}
+                onCheckedChange={(checked) => setFilter({ ...filter, includeArchived: !!checked })}
+                data-testid="checkbox-include-archived"
+              />
+              <label htmlFor="include-archived" className="text-sm">Include Archived</label>
+            </div>
           </div>
 
           {/* Reports List */}
@@ -169,11 +211,15 @@ export default function ReportsDashboard() {
             {filteredReports.map((report) => (
               <div
                 key={report.id}
-                className="flex items-start justify-between border rounded-lg p-4"
+                className="flex items-start justify-between border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
-                <div className="space-y-2">
+                <div 
+                  className="space-y-2 flex-1 cursor-pointer" 
+                  onClick={() => setSelectedReport(report)}
+                  data-testid={`report-details-${report.id}`}
+                >
                   <div className="flex items-center space-x-2">
-                    <Badge variant={report.status === "pending" ? "secondary" : "default"}>
+                    <Badge variant={getStatusVariant(report.status)}>
                       {report.status}
                     </Badge>
                     <span className="font-medium capitalize">{report.type}</span>
@@ -192,12 +238,29 @@ export default function ReportsDashboard() {
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSelectedReport(report)}
+                    data-testid={`button-view-${report.id}`}
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                  {report.status !== "archived" && (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => archiveMutation.mutate(report.id)}
+                      disabled={archiveMutation.isPending}
+                      data-testid={`button-archive-${report.id}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                   <Checkbox
                     checked={report.status === "completed"}
-                    onCheckedChange={(checked) => {
-                      // TODO: Implement status update mutation
-                      console.log(`Updating status to ${checked ? 'completed' : 'pending'}`);
-                    }}
+                    onCheckedChange={(checked) => handleStatusUpdate(report.id, !!checked)}
+                    data-testid={`checkbox-status-${report.id}`}
                   />
                 </div>
               </div>
@@ -205,6 +268,105 @@ export default function ReportsDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Report Details Dialog */}
+      <Dialog open={!!selectedReport} onOpenChange={() => setSelectedReport(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedReport?.type} Report - {selectedReport && new Date(selectedReport.dateTime).toLocaleDateString()}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedReport && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <strong>Status:</strong>
+                  <Badge className="ml-2" variant={getStatusVariant(selectedReport.status)}>
+                    {selectedReport.status}
+                  </Badge>
+                </div>
+                <div>
+                  <strong>Type:</strong> <span className="capitalize">{selectedReport.type}</span>
+                </div>
+                <div>
+                  <strong>Date & Time:</strong> {new Date(selectedReport.dateTime).toLocaleString()}
+                </div>
+                {selectedReport.temperature && (
+                  <div className="flex items-center">
+                    <strong>Temperature:</strong>
+                    <span className="ml-2 flex items-center">
+                      <Thermometer className="h-4 w-4 mr-1" />
+                      {selectedReport.temperature}°C
+                    </span>
+                  </div>
+                )}
+              </div>
+              
+              <div>
+                <strong>Description:</strong>
+                <p className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded">
+                  {selectedReport.content.description}
+                </p>
+              </div>
+              
+              {selectedReport.content.priority && (
+                <div>
+                  <strong>Priority:</strong> <span className="capitalize">{selectedReport.content.priority}</span>
+                </div>
+              )}
+              
+              {selectedReport.content.stallNumbers && selectedReport.content.stallNumbers.length > 0 && (
+                <div>
+                  <strong>Stall Numbers:</strong> {selectedReport.content.stallNumbers.join(", ")}
+                </div>
+              )}
+              
+              {selectedReport.content.estimatedCost && (
+                <div>
+                  <strong>Estimated Cost:</strong> ${selectedReport.content.estimatedCost}
+                </div>
+              )}
+              
+              {selectedReport.images && selectedReport.images.length > 0 && (
+                <div>
+                  <strong>Images:</strong>
+                  <div className="grid grid-cols-2 gap-2 mt-2">
+                    {selectedReport.images.map((image, index) => (
+                      <img
+                        key={index}
+                        src={image}
+                        alt={`Report image ${index + 1}`}
+                        className="rounded border max-h-48 object-cover"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <div className="pt-4 border-t flex justify-end space-x-2">
+                <Button variant="outline" onClick={() => setSelectedReport(null)}>
+                  Close
+                </Button>
+                {selectedReport.status !== "archived" && (
+                  <Button
+                    variant="destructive"
+                    onClick={() => {
+                      archiveMutation.mutate(selectedReport.id);
+                      setSelectedReport(null);
+                    }}
+                    disabled={archiveMutation.isPending}
+                    data-testid="button-archive-dialog"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Archive Report
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

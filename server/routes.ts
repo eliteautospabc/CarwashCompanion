@@ -157,9 +157,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.sendStatus(401);
     }
 
-    const statusSchema = z.enum(["pending", "completed"]);
+    const statusSchema = z.enum(["pending", "completed", "archived"]);
     const status = statusSchema.parse(req.body.status);
     await storage.updateReportStatus(parseInt(req.params.id), status);
+    res.sendStatus(200);
+  });
+
+  app.post("/api/reports/:id/archive", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    await storage.archiveReport(parseInt(req.params.id));
     res.sendStatus(200);
   });
 

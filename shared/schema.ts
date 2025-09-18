@@ -96,7 +96,7 @@ export const reports = pgTable("reports", {
   images: text("images").array(),
   temperature: integer("temperature"),
   status: text("status", {
-    enum: ["pending", "completed"]
+    enum: ["pending", "completed", "archived"]
   }).notNull().default("pending"),
 });
 

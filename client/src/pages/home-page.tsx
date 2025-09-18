@@ -25,13 +25,25 @@ import TaskAnalytics from "@/components/maintenance/task-analytics";
 import { DailyCountForm } from "@/components/dailyCountForm";
 import { CustomerFeedbackForm } from "@/components/customerFeedbackForm";
 import OwnerSummary from "@/components/owner-summary";
+import CodeManagement from "@/components/codes/code-management";
 
 export default function HomePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const isOwner = user?.role === "owner";
-  const [activeTab, setActiveTab] = React.useState("owner-summary");
+  const [activeTab, setActiveTab] = React.useState(() => 
+    isOwner ? "owner-summary" : "maintenance"
+  );
   const [maintenanceFilter, setMaintenanceFilter] = React.useState<'completed' | 'pending' | 'all'>('all');
+  
+  // Update activeTab when user role changes
+  React.useEffect(() => {
+    if (isOwner && activeTab === "maintenance") {
+      setActiveTab("owner-summary");
+    } else if (!isOwner && activeTab === "owner-summary") {
+      setActiveTab("maintenance");
+    }
+  }, [isOwner, activeTab]);
 
   const initializeTasks = async () => {
     if (isOwner) {
@@ -79,6 +91,10 @@ export default function HomePage() {
     setActiveTab("reports");
   };
 
+  const handleNavigateToCodes = () => {
+    setActiveTab("codes");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -100,6 +116,7 @@ export default function HomePage() {
                 <>
                   <TabsTrigger value="task-analytics">Task Analytics</TabsTrigger>
                   <TabsTrigger value="reports">Reports Dashboard</TabsTrigger>
+                  <TabsTrigger value="codes">Code Management</TabsTrigger>
                   <TabsTrigger value="users">User Management</TabsTrigger>
                 </>
               )}
@@ -111,6 +128,7 @@ export default function HomePage() {
                 <OwnerSummary 
                   onNavigateToMaintenance={handleNavigateToMaintenance}
                   onNavigateToReports={handleNavigateToReports}
+                  onNavigateToCodes={handleNavigateToCodes}
                 />
               </TabsContent>
             )}
@@ -152,6 +170,11 @@ export default function HomePage() {
 
                 <TabsContent value="reports">
                   <ReportsDashboard />
+                </TabsContent>
+
+                <TabsContent value="codes" className="space-y-6">
+                  <h2 className="text-2xl font-bold">Code Management</h2>
+                  <CodeManagement />
                 </TabsContent>
 
                 <TabsContent value="users">

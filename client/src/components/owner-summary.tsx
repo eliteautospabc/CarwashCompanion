@@ -7,9 +7,10 @@ import { type MaintenanceTask, type Report, type CarwashCode } from "@shared/sch
 interface OwnerSummaryProps {
   onNavigateToMaintenance: (filter: 'completed' | 'pending') => void;
   onNavigateToReports: () => void;
+  onNavigateToCodes: () => void;
 }
 
-export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToReports }: OwnerSummaryProps) {
+export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToReports, onNavigateToCodes }: OwnerSummaryProps) {
   const { data: tasks, isLoading: tasksLoading } = useQuery<MaintenanceTask[]>({
     queryKey: ["/api/tasks"],
   });
@@ -126,9 +127,18 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
 
       {/* Reports Dashboard Section */}
       <div>
-        <h3 className="text-xl font-semibold mb-4" data-testid="text-reports-dashboard-title">
-          Reports Dashboard - Rewash Data
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-semibold" data-testid="text-reports-dashboard-title">
+            Reports Dashboard - Rewash Data
+          </h3>
+          <button
+            onClick={onNavigateToReports}
+            className="text-sm text-blue-600 hover:text-blue-800 underline"
+            data-testid="button-view-reports"
+          >
+            View All Reports →
+          </button>
+        </div>
         <div className="grid md:grid-cols-3 gap-4">
           <Card data-testid="card-rewash-ultimate">
             <CardHeader className="pb-2">
@@ -179,9 +189,18 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
 
       {/* Code Database Section */}
       <div>
-        <h3 className="text-xl font-semibold mb-4" data-testid="text-code-database-title">
-          Code Database
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-semibold" data-testid="text-code-database-title">
+            Code Database
+          </h3>
+          <button
+            onClick={onNavigateToCodes}
+            className="text-sm text-blue-600 hover:text-blue-800 underline"
+            data-testid="button-view-codes"
+          >
+            Manage Codes →
+          </button>
+        </div>
         <div className="grid gap-6">
           {/* Ultimate Codes */}
           <Card data-testid="card-codes-ultimate">

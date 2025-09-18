@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Download, FileText, Table } from "lucide-react";
 import { type MaintenanceTask, type Report, type CarwashCode } from "@shared/schema";
+import { ExportService } from "@/lib/export-utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface OwnerSummaryProps {
   onNavigateToMaintenance: (filter: 'completed' | 'pending') => void;
@@ -11,6 +14,7 @@ interface OwnerSummaryProps {
 }
 
 export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToReports, onNavigateToCodes }: OwnerSummaryProps) {
+  const { toast } = useToast();
   const { data: tasks, isLoading: tasksLoading } = useQuery<MaintenanceTask[]>({
     queryKey: ["/api/tasks"],
   });

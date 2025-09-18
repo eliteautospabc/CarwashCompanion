@@ -18,6 +18,7 @@ import SiteMaintenance from "@/components/maintenance/site-maintenance";
 import { ProtectedRoute } from "./lib/protected-route";
 import { DailyCountForm } from "@/components/dailyCountForm";
 import { CustomerFeedbackForm } from "@/components/customerFeedbackForm";
+import OwnerSummary from "@/components/owner-summary";
 
 function Router() {
   return (
@@ -108,6 +109,21 @@ function Router() {
         component={() => (
           <AppLayout>
             <UserManagement />
+          </AppLayout>
+        )} 
+      />
+      <ProtectedRoute 
+        path="/owner-summary" 
+        component={() => (
+          <AppLayout>
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold">Owner Summary Dashboard</h2>
+              <OwnerSummary 
+                onNavigateToMaintenance={() => window.location.href = '/maintenance'}
+                onNavigateToReports={() => window.location.href = '/reports'}
+                onNavigateToCodes={() => window.location.href = '/codes'}
+              />
+            </div>
           </AppLayout>
         )} 
       />

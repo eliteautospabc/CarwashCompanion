@@ -36,6 +36,7 @@ export function Sidebar() {
 
   // Owner-specific navigation items
   const ownerNav = [
+    { name: "Owner Summary", href: "/owner-summary", icon: BarChart2 },
     { name: "Reports Dashboard", href: "/reports", icon: FileText },
     { name: "Code Database", href: "/codes", icon: KeyRound },
     { name: "User Management", href: "/users", icon: Users },

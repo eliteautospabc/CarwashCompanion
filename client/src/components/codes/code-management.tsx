@@ -45,7 +45,14 @@ export default function CodeManagement() {
     },
   });
 
-  const activeCodes = codes?.filter(code => code.status === "active") || [];
+  // Separate codes into categories
+  const now = new Date();
+  const activeCodes = codes?.filter(code => 
+    code.status === "active" && new Date(code.expiresAt) > now
+  ) || [];
+  const expiredCodes = codes?.filter(code => 
+    code.status === "active" && new Date(code.expiresAt) <= now
+  ) || [];
   const usedCodes = codes?.filter(code => code.status === "used") || [];
 
   const validateAndPreviewCodes = (input: string) => {
@@ -170,6 +177,40 @@ export default function CodeManagement() {
                     </TableBody>
                   </Table>
                 </div>
+                
+                <div>
+                  <h3 className="font-semibold text-sm mb-1">Expired Codes</h3>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="py-1">Code</TableHead>
+                        <TableHead className="py-1">Expired</TableHead>
+                        <TableHead className="w-8"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {expiredCodes
+                        .filter(code => code.type === type.id)
+                        .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime())
+                        .map(code => (
+                          <TableRow key={code.id}>
+                            <TableCell className="font-mono py-1">{code.code}</TableCell>
+                            <TableCell className="py-1">{format(new Date(code.expiresAt), "dd/MM/yy")}</TableCell>
+                            <TableCell className="py-1">
+                              <Button variant="ghost" size="sm" onClick={() => {
+                                if (window.confirm("Archive this expired code?")) {
+                                  archiveCodeMutation.mutate(code.id);
+                                }
+                              }}>
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                
                 <div>
                   <h3 className="font-semibold text-sm mb-1">Used Codes</h3>
                   <Table>
@@ -177,6 +218,7 @@ export default function CodeManagement() {
                       <TableRow>
                         <TableHead className="py-1">Code</TableHead>
                         <TableHead className="py-1">Used</TableHead>
+                        <TableHead className="w-8"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -188,6 +230,15 @@ export default function CodeManagement() {
                             <TableCell className="font-mono py-1">{code.code}</TableCell>
                             <TableCell className="py-1">
                               {code.usedAt && format(new Date(code.usedAt), "dd/MM/yy HH:mm")}
+                            </TableCell>
+                            <TableCell className="py-1">
+                              <Button variant="ghost" size="sm" onClick={() => {
+                                if (window.confirm("Archive this used code?")) {
+                                  archiveCodeMutation.mutate(code.id);
+                                }
+                              }}>
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}

@@ -24,11 +24,14 @@ import { useToast } from "@/hooks/use-toast";
 import TaskAnalytics from "@/components/maintenance/task-analytics";
 import { DailyCountForm } from "@/components/dailyCountForm";
 import { CustomerFeedbackForm } from "@/components/customerFeedbackForm";
+import OwnerSummary from "@/components/owner-summary";
 
 export default function HomePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const isOwner = user?.role === "owner";
+  const [activeTab, setActiveTab] = React.useState("owner-summary");
+  const [maintenanceFilter, setMaintenanceFilter] = React.useState<'completed' | 'pending' | 'all'>('all');
 
   const initializeTasks = async () => {
     if (isOwner) {
@@ -66,14 +69,27 @@ export default function HomePage() {
     initializeTasks();
   }, [isOwner]);
 
+  // Navigation functions for OwnerSummary
+  const handleNavigateToMaintenance = (filter: 'completed' | 'pending') => {
+    setMaintenanceFilter(filter);
+    setActiveTab("maintenance");
+  };
+
+  const handleNavigateToReports = () => {
+    setActiveTab("reports");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <div className="container mx-auto px-4 py-6">
         <Navigation />
         <main className="mt-6">
-          <Tabs defaultValue="maintenance" className="space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
             <TabsList className="w-full flex flex-wrap gap-2">
+              {isOwner && (
+                <TabsTrigger value="owner-summary">Owner Summary</TabsTrigger>
+              )}
               <TabsTrigger value="maintenance">Site Maintenance</TabsTrigger>
               <TabsTrigger value="rewash">Re-Wash</TabsTrigger>
               <TabsTrigger value="self-serve">Self-Serve/Vacuum</TabsTrigger>
@@ -89,9 +105,19 @@ export default function HomePage() {
               )}
             </TabsList>
 
+            {isOwner && (
+              <TabsContent value="owner-summary" className="space-y-6">
+                <h2 className="text-2xl font-bold">Owner Summary Dashboard</h2>
+                <OwnerSummary 
+                  onNavigateToMaintenance={handleNavigateToMaintenance}
+                  onNavigateToReports={handleNavigateToReports}
+                />
+              </TabsContent>
+            )}
+
             <TabsContent value="maintenance" className="space-y-6">
               <h2 className="text-2xl font-bold">Site Maintenance</h2>
-              <Checklist />
+              <Checklist statusFilter={maintenanceFilter} />
               {isOwner && <SiteMaintenance />}
             </TabsContent>
 

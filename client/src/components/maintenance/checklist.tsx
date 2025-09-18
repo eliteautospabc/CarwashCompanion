@@ -233,7 +233,11 @@ const AddEditTaskDialog = ({
   );
 };
 
-export default function Checklist() {
+interface ChecklistProps {
+  statusFilter?: 'completed' | 'pending' | 'all';
+}
+
+export default function Checklist({ statusFilter = 'all' }: ChecklistProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -241,9 +245,26 @@ export default function Checklist() {
   const [editingTask, setEditingTask] = useState<MaintenanceTask | null>(null);
   const isOwner = user?.role === "owner";
 
-  const { data: tasks, isLoading } = useQuery<MaintenanceTask[]>({
+  const { data: allTasks, isLoading } = useQuery<MaintenanceTask[]>({
     queryKey: ["/api/tasks"],
   });
+
+  // Filter tasks based on statusFilter prop
+  const tasks = useMemo(() => {
+    if (!allTasks) return [];
+    
+    const maintenanceTasks = allTasks.filter(task => task.category === "Maintenance");
+    
+    switch (statusFilter) {
+      case 'completed':
+        return maintenanceTasks.filter(task => task.completedAt !== null);
+      case 'pending':
+        return maintenanceTasks.filter(task => task.completedAt === null);
+      case 'all':
+      default:
+        return maintenanceTasks;
+    }
+  }, [allTasks, statusFilter]);
 
   const createTaskMutation = useMutation({
     mutationFn: async (values: TaskFormValues) => {

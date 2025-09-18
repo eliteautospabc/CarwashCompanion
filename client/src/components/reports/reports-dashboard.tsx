@@ -45,7 +45,14 @@ export default function ReportsDashboard() {
 
   // Archive mutation
   const archiveMutation = useMutation({
-    mutationFn: (reportId: number) => apiRequest(`/api/reports/${reportId}/archive`, { method: "POST" }),
+    mutationFn: async (reportId: number) => {
+      const response = await fetch(`/api/reports/${reportId}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) throw new Error("Failed to archive report");
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       toast({ title: "Report archived successfully" });
@@ -57,7 +64,14 @@ export default function ReportsDashboard() {
 
   // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: (reportId: number) => apiRequest(`/api/reports/${reportId}`, { method: "DELETE" }),
+    mutationFn: async (reportId: number) => {
+      const response = await fetch(`/api/reports/${reportId}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) throw new Error("Failed to delete report");
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       toast({ title: "Report deleted successfully" });
@@ -73,7 +87,7 @@ export default function ReportsDashboard() {
     if (!filter.includeArchived && report.status === "archived") return false;
     if (filter.category !== "all" && report.type !== filter.category) return false;
     if (filter.status !== "all" && report.status !== filter.status) return false;
-    if (filter.search && !report.content.description?.toLowerCase().includes(filter.search.toLowerCase())) return false;
+    if (filter.search && !(report.content as any).description?.toLowerCase().includes(filter.search.toLowerCase())) return false;
     if (filter.startDate && new Date(report.dateTime) < new Date(filter.startDate)) return false;
     if (filter.endDate && new Date(report.dateTime) > new Date(filter.endDate)) return false;
     return true;
@@ -243,7 +257,7 @@ export default function ReportsDashboard() {
                     )}
                   </div>
                   <p className="text-sm">
-                    {report.content.description}
+                    {(report.content as any).description}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(report.dateTime).toLocaleString()}
@@ -330,25 +344,25 @@ export default function ReportsDashboard() {
               <div>
                 <strong>Description:</strong>
                 <p className="mt-2 p-3 bg-gray-50 dark:bg-gray-800 rounded">
-                  {selectedReport.content.description}
+                  {(selectedReport.content as any).description}
                 </p>
               </div>
               
-              {selectedReport.content.priority && (
+              {(selectedReport.content as any).priority && (
                 <div>
-                  <strong>Priority:</strong> <span className="capitalize">{selectedReport.content.priority}</span>
+                  <strong>Priority:</strong> <span className="capitalize">{(selectedReport.content as any).priority}</span>
                 </div>
               )}
               
-              {selectedReport.content.stallNumbers && selectedReport.content.stallNumbers.length > 0 && (
+              {(selectedReport.content as any).stallNumbers && (selectedReport.content as any).stallNumbers.length > 0 && (
                 <div>
-                  <strong>Stall Numbers:</strong> {selectedReport.content.stallNumbers.join(", ")}
+                  <strong>Stall Numbers:</strong> {(selectedReport.content as any).stallNumbers.join(", ")}
                 </div>
               )}
               
-              {selectedReport.content.estimatedCost && (
+              {(selectedReport.content as any).estimatedCost && (
                 <div>
-                  <strong>Estimated Cost:</strong> ${selectedReport.content.estimatedCost}
+                  <strong>Estimated Cost:</strong> ${(selectedReport.content as any).estimatedCost}
                 </div>
               )}
               

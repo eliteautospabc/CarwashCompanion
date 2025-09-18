@@ -30,29 +30,26 @@ export function Sidebar({ onNavigate }: SidebarProps = {}) {
     onNavigate?.();
   };
 
-  // Common navigation items for both staff and owner
-  const commonNav = [
-    { name: "General Maintenance", href: "/maintenance", icon: CheckSquare },
-  ];
-
-  // Staff-specific navigation items
+  // Staff-specific navigation items  
   const staffNav = [
+    { name: "General Maintenance", href: "/maintenance", icon: CheckSquare },
     { name: "Re-Wash Report", href: "/reports/rewash", icon: Car },
     { name: "Self-Serve Report", href: "/reports/self-serve", icon: Wind },
     { name: "Repairs Report", href: "/reports/repairs", icon: Wrench },
   ];
 
-  // Owner-specific navigation items
+  // Owner-specific navigation items (reordered as requested)
   const ownerNav = [
     { name: "Owner Summary", href: "/owner-summary", icon: BarChart2 },
+    { name: "General Maintenance", href: "/maintenance", icon: CheckSquare },
     { name: "Reports Dashboard", href: "/reports", icon: FileText },
     { name: "Code Database", href: "/codes", icon: KeyRound },
     { name: "User Management", href: "/users", icon: Users },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 
-  // Combine navigation items based on user role
-  const navigation = [...commonNav, ...(isOwner ? ownerNav : staffNav)];
+  // Choose navigation items based on user role
+  const navigation = isOwner ? ownerNav : staffNav;
 
   const handleLogout = () => {
     logout();

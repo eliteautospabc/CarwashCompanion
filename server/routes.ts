@@ -15,6 +15,19 @@ const upload = multer({
   }
 });
 
+// Helper function for calculating average sentiment
+function calculateAverageSentiment(analyses: Array<{ analysis: { sentiment: string; confidence: number } }>): number {
+  if (analyses.length === 0) return 0;
+  
+  const sentimentScores = analyses.map(a => {
+    const score = a.analysis.sentiment === 'positive' ? 1 : 
+                  a.analysis.sentiment === 'negative' ? -1 : 0;
+    return score * a.analysis.confidence;
+  });
+  
+  return sentimentScores.reduce((sum, score) => sum + score, 0) / analyses.length;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
@@ -991,6 +1004,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error generating weather suggestions:", error);
       res.status(500).json({ message: error.message || "Failed to generate weather suggestions" });
+    }
+  });
+
+  // Feedback Analysis API endpoints
+  app.get("/api/feedback/analysis", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const feedback = await storage.getFeedback();
+      const { FeedbackAnalyzer } = await import("../shared/feedback-analyzer");
+      
+      // Analyze individual feedback entries
+      const analyses = feedback.map(fb => ({
+        id: fb.id,
+        customerName: fb.customerName,
+        date: fb.createdAt,
+        analysis: FeedbackAnalyzer.analyzeFeedback(fb)
+      }));
+      
+      // Generate insights for the period
+      const insights = FeedbackAnalyzer.analyzeInsights(feedback, "This Month");
+      
+      res.json({
+        analyses: analyses.slice(0, 50), // Limit to recent 50 entries
+        insights,
+        summary: {
+          totalAnalyzed: analyses.length,
+          criticalIssues: analyses.filter(a => a.analysis.priority === 'urgent').length,
+          averageSentiment: calculateAverageSentiment(analyses)
+        }
+      });
+    } catch (error: any) {
+      console.error("Error analyzing feedback:", error);
+      res.status(500).json({ message: error.message || "Failed to analyze feedback" });
+    }
+  });
+
+  app.get("/api/feedback/insights/:period?", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const period = req.params.period || 'month';
+      const feedback = await storage.getFeedback();
+      const { FeedbackAnalyzer } = await import("../shared/feedback-analyzer");
+      
+      // Filter feedback based on period (simplified)
+      let filteredFeedback = feedback;
+      const now = new Date();
+      
+      switch (period) {
+        case 'week':
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          filteredFeedback = feedback.filter(fb => new Date(fb.createdAt) >= weekAgo);
+          break;
+        case 'month':
+          const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+          filteredFeedback = feedback.filter(fb => new Date(fb.createdAt) >= monthAgo);
+          break;
+        case 'quarter':
+          const quarterAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+          filteredFeedback = feedback.filter(fb => new Date(fb.createdAt) >= quarterAgo);
+          break;
+      }
+      
+      const insights = FeedbackAnalyzer.analyzeInsights(
+        filteredFeedback,
+        period.charAt(0).toUpperCase() + period.slice(1)
+      );
+      
+      res.json(insights);
+    } catch (error: any) {
+      console.error("Error generating feedback insights:", error);
+      res.status(500).json({ message: error.message || "Failed to generate insights" });
+    }
+  });
+
+  app.post("/api/feedback/analyze/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const feedbackId = parseInt(req.params.id);
+      const feedback = await storage.getFeedbackById(feedbackId);
+      
+      if (!feedback) {
+        return res.status(404).json({ message: "Feedback not found" });
+      }
+      
+      const { FeedbackAnalyzer } = await import("../shared/feedback-analyzer");
+      const analysis = FeedbackAnalyzer.analyzeFeedback(feedback);
+      
+      res.json({
+        feedback: {
+          id: feedback.id,
+          customerName: feedback.customerName,
+          feedback: feedback.feedback,
+          date: feedback.createdAt
+        },
+        analysis
+      });
+    } catch (error: any) {
+      console.error("Error analyzing single feedback:", error);
+      res.status(500).json({ message: error.message || "Failed to analyze feedback" });
     }
   });
 

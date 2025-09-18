@@ -458,6 +458,20 @@ export class DatabaseStorage implements IStorage {
       })
       .where(sql`${scheduleOptimizations.id} = ${id}`);
   }
+
+  async getFeedbackById(id: number): Promise<CustomerFeedback | null> {
+    const result = await db
+      .select()
+      .from(customerFeedback)
+      .where(sql`${customerFeedback.id} = ${id}`)
+      .limit(1);
+    return result[0] || null;
+  }
+
+  // Alias for compatibility
+  async getFeedback(): Promise<CustomerFeedback[]> {
+    return this.getCustomerFeedback();
+  }
 }
 
 export const storage = new DatabaseStorage();

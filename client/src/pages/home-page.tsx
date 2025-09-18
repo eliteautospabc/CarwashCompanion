@@ -31,19 +31,15 @@ export default function HomePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const isOwner = user?.role === "owner";
-  const [activeTab, setActiveTab] = React.useState(() => 
-    isOwner ? "owner-summary" : "maintenance"
-  );
+  const [activeTab, setActiveTab] = React.useState<string>("");
   const [maintenanceFilter, setMaintenanceFilter] = React.useState<'completed' | 'pending' | 'all'>('all');
   
-  // Update activeTab when user role changes
+  // Set initial tab when user loads
   React.useEffect(() => {
-    if (isOwner && activeTab === "maintenance") {
-      setActiveTab("owner-summary");
-    } else if (!isOwner && activeTab === "owner-summary") {
-      setActiveTab("maintenance");
+    if (user && !activeTab) {
+      setActiveTab(isOwner ? "owner-summary" : "maintenance");
     }
-  }, [isOwner, activeTab]);
+  }, [user, isOwner, activeTab]);
 
   const initializeTasks = async () => {
     if (isOwner) {
@@ -94,6 +90,23 @@ export default function HomePage() {
   const handleNavigateToCodes = () => {
     setActiveTab("codes");
   };
+
+  // Show loading state if user is not loaded yet or activeTab is not set
+  if (!user || !activeTab) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-6">
+          <Navigation />
+          <main className="mt-6">
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

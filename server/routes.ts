@@ -171,6 +171,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(200);
   });
 
+  app.delete("/api/reports/:id", async (req, res) => {
+    if (!req.isAuthenticated() || req.user.role !== "owner") {
+      return res.sendStatus(401);
+    }
+    await storage.deleteReport(parseInt(req.params.id));
+    res.sendStatus(200);
+  });
+
   // Maintenance Tasks
   app.post("/api/tasks", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {

@@ -55,6 +55,18 @@ export default function ReportsDashboard() {
     },
   });
 
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: (reportId: number) => apiRequest(`/api/reports/${reportId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+      toast({ title: "Report deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete report", variant: "destructive" });
+    },
+  });
+
   // Filter reports based on criteria
   const filteredReports = reports.filter((report) => {
     // Exclude archived reports unless specifically requested
@@ -243,6 +255,7 @@ export default function ReportsDashboard() {
                     size="sm"
                     onClick={() => setSelectedReport(report)}
                     data-testid={`button-view-${report.id}`}
+                    title="View Details"
                   >
                     <Eye className="h-4 w-4" />
                   </Button>
@@ -253,10 +266,21 @@ export default function ReportsDashboard() {
                       onClick={() => archiveMutation.mutate(report.id)}
                       disabled={archiveMutation.isPending}
                       data-testid={`button-archive-${report.id}`}
+                      title="Archive Report"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      Archive
                     </Button>
                   )}
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => deleteMutation.mutate(report.id)}
+                    disabled={deleteMutation.isPending}
+                    data-testid={`button-delete-${report.id}`}
+                    title="Delete Report Permanently"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                   <Checkbox
                     checked={report.status === "completed"}
                     onCheckedChange={(checked) => handleStatusUpdate(report.id, !!checked)}
@@ -350,7 +374,7 @@ export default function ReportsDashboard() {
                 </Button>
                 {selectedReport.status !== "archived" && (
                   <Button
-                    variant="destructive"
+                    variant="outline"
                     onClick={() => {
                       archiveMutation.mutate(selectedReport.id);
                       setSelectedReport(null);
@@ -358,10 +382,21 @@ export default function ReportsDashboard() {
                     disabled={archiveMutation.isPending}
                     data-testid="button-archive-dialog"
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
                     Archive Report
                   </Button>
                 )}
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    deleteMutation.mutate(selectedReport.id);
+                    setSelectedReport(null);
+                  }}
+                  disabled={deleteMutation.isPending}
+                  data-testid="button-delete-dialog"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Permanently
+                </Button>
               </div>
             </div>
           )}

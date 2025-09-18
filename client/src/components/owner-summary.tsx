@@ -131,17 +131,51 @@ export default function OwnerSummary({ onNavigateToMaintenance, onNavigateToRepo
 
       {/* Reports Dashboard Section */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <h3 className="text-xl font-semibold" data-testid="text-reports-dashboard-title">
             Reports Dashboard - Rewash Data
           </h3>
-          <button
-            onClick={onNavigateToReports}
-            className="text-sm text-blue-600 hover:text-blue-800 underline"
-            data-testid="button-view-reports"
-          >
-            View All Reports →
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (reports && reports.length > 0) {
+                  ExportService.exportReportsPDF(reports);
+                  toast({ title: "Export started", description: "Reports PDF is downloading..." });
+                } else {
+                  toast({ title: "No data", description: "No reports available to export", variant: "destructive" });
+                }
+              }}
+              data-testid="button-export-reports-pdf"
+            >
+              <FileText className="w-4 h-4 mr-2" />
+              Export PDF
+            </Button>
+            <Button
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                if (reports && reports.length > 0) {
+                  ExportService.exportReportsExcel(reports);
+                  toast({ title: "Export started", description: "Reports Excel file is downloading..." });
+                } else {
+                  toast({ title: "No data", description: "No reports available to export", variant: "destructive" });
+                }
+              }}
+              data-testid="button-export-reports-excel"
+            >
+              <Table className="w-4 h-4 mr-2" />
+              Export Excel
+            </Button>
+            <button
+              onClick={onNavigateToReports}
+              className="text-sm text-blue-600 hover:text-blue-800 underline ml-2"
+              data-testid="button-view-reports"
+            >
+              View All Reports →
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Card data-testid="card-rewash-ultimate">

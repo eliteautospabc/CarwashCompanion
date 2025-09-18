@@ -211,10 +211,10 @@ export class ExportService {
     const allReportsData = reports.map(report => {
       const content = report.content as any;
       return {
-        'Date': format(new Date(report.reportDate), 'yyyy-MM-dd'),
-        'Time': report.reportTime,
+        'Date': format(new Date(report.dateTime), 'yyyy-MM-dd'),
+        'Time': format(new Date(report.dateTime), 'HH:mm'),
         'Type': report.type.charAt(0).toUpperCase() + report.type.slice(1),
-        'Reported By': report.reportedBy,
+        'Reported By': content.reportedBy || 'N/A',
         'Description': content.problemDescription || content.description || 'N/A',
         'Priority': content.priority || 'N/A',
         'Status': content.status || 'N/A',
@@ -234,15 +234,15 @@ export class ExportService {
       const rewashData = rewashReports.map(report => {
         const content = report.content as any;
         return {
-          'Date': format(new Date(report.reportDate), 'yyyy-MM-dd'),
-          'Time': report.reportTime,
+          'Date': format(new Date(report.dateTime), 'yyyy-MM-dd'),
+          'Time': format(new Date(report.dateTime), 'HH:mm'),
           'Carwash Type': content.carwashType || 'N/A',
           'Problem Type': content.problemType || 'N/A',
           'Problem Description': content.problemDescription || 'N/A',
           'Carwash Purchased': content.carwashPurchased || 'N/A',
           'Purchase Date': content.purchaseDate || 'N/A',
           'Carwash Code': content.carwashCode || 'N/A',
-          'Reported By': report.reportedBy
+          'Reported By': content.reportedBy || 'N/A'
         };
       });
       
@@ -314,12 +314,12 @@ export class ExportService {
   static exportCodesExcel(codes: CarwashCode[], fileName = 'carwash-codes') {
     const data = codes.map(code => ({
       'Code': code.code,
-      'Type': code.codeType.replace('-', ' '),
-      'Expiry Date': format(new Date(code.expiryDate), 'yyyy-MM-dd'),
-      'Status': code.isUsed ? 'Used' : (new Date(code.expiryDate) < new Date() ? 'Expired' : 'Available'),
+      'Type': code.type.replace('-', ' '),
+      'Expiry Date': format(new Date(code.expiresAt), 'yyyy-MM-dd'),
+      'Status': code.status === 'used' ? 'Used' : (new Date(code.expiresAt) < new Date() ? 'Expired' : 'Available'),
       'Used At': code.usedAt ? this.formatDate(code.usedAt) : 'N/A',
-      'Used By': code.usedBy || 'N/A',
-      'Created': format(new Date(code.createdAt), 'yyyy-MM-dd')
+      'Used By': 'N/A', // No usedBy field in schema
+      'Created': 'N/A' // No createdAt field in schema
     }));
     
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -369,10 +369,10 @@ export class ExportService {
     const completionRate = tasks.length > 0 ? ((completedTasks / tasks.length) * 100).toFixed(1) : '0';
     
     const recentReports = reports.filter(r => 
-      new Date(r.reportDate) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      new Date(r.dateTime) >= new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
     ).length;
     
-    const usedCodes = codes.filter(c => c.isUsed).length;
+    const usedCodes = codes.filter(c => c.status === 'used').length;
     const codeUsageRate = codes.length > 0 ? ((usedCodes / codes.length) * 100).toFixed(1) : '0';
     
     let y = 135;

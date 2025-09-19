@@ -433,7 +433,7 @@ export default function ReportsDashboard() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Reports</CardTitle>
+            <CardTitle>Reports - Updated Version 2.0</CardTitle>
             <div className="flex items-center space-x-2">
               {filteredSelectedIds.length > 0 && (
                 <>

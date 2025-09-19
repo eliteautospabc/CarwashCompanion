@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { type Report } from "@shared/schema";
 import {
   Calendar,
@@ -38,6 +38,7 @@ export default function ReportsDashboard() {
     includeArchived: false,
   });
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [selectedReports, setSelectedReports] = useState<number[]>([]);
   const { toast } = useToast();
 
   const { data: fetchedReports = [], isError } = useQuery<Report[]>({
@@ -54,9 +55,13 @@ export default function ReportsDashboard() {
       status: "pending",
       content: {
         description: "Customer needs rewash due to soap residue",
-        priority: "high"
+        priority: "high",
+        carwashType: "Automatic Deluxe",
+        problemType: "Soap Residue",
+        customerName: "John Smith"
       },
-      temperature: 22
+      temperature: 22,
+      images: null
     },
     {
       id: 2,
@@ -67,9 +72,12 @@ export default function ReportsDashboard() {
       content: {
         description: "Vacuum issue at stall 3",
         stallNumbers: [3],
-        priority: "medium"
+        priority: "medium",
+        problemType: "Vacuum Not Working",
+        customerName: "Sarah Johnson"
       },
-      temperature: 18
+      temperature: 18,
+      images: null
     },
     {
       id: 3,
@@ -80,9 +88,12 @@ export default function ReportsDashboard() {
       content: {
         description: "Pressure washer malfunction in bay 2",
         estimatedCost: 150,
-        priority: "urgent"
+        priority: "urgent",
+        equipmentType: "Pressure Washer",
+        problemDescription: "Not building pressure"
       },
-      temperature: 20
+      temperature: 20,
+      images: null
     }
   ];
 
@@ -138,6 +149,72 @@ export default function ReportsDashboard() {
     },
   });
 
+  // Bulk archive mutation
+  const bulkArchiveMutation = useMutation({
+    mutationFn: async (reportIds: number[]) => {
+      if (isError) {
+        return Promise.resolve({ ok: true });
+      }
+      return Promise.all(reportIds.map(id => apiRequest(`/api/reports/${id}/archive`, "POST")));
+    },
+    onMutate: async (reportIds: number[]) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/reports"] });
+      const previousReports = queryClient.getQueryData(["/api/reports"]);
+      queryClient.setQueryData(["/api/reports"], (old: Report[] | undefined) => {
+        if (!old) return [];
+        return old.map(report => 
+          reportIds.includes(report.id) ? { ...report, status: "archived" as const } : report
+        );
+      });
+      return { previousReports };
+    },
+    onError: (err, reportIds, context) => {
+      if (context?.previousReports) {
+        queryClient.setQueryData(["/api/reports"], context.previousReports);
+      }
+      toast({ title: "Failed to archive reports", variant: "destructive" });
+    },
+    onSuccess: () => {
+      toast({ title: "Reports archived successfully" });
+      setSelectedReports([]);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+    },
+  });
+
+  // Bulk delete mutation
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (reportIds: number[]) => {
+      if (isError) {
+        return Promise.resolve({ ok: true });
+      }
+      return Promise.all(reportIds.map(id => apiRequest(`/api/reports/${id}`, "DELETE")));
+    },
+    onMutate: async (reportIds: number[]) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/reports"] });
+      const previousReports = queryClient.getQueryData(["/api/reports"]);
+      queryClient.setQueryData(["/api/reports"], (old: Report[] | undefined) => {
+        if (!old) return [];
+        return old.filter(report => !reportIds.includes(report.id));
+      });
+      return { previousReports };
+    },
+    onError: (err, reportIds, context) => {
+      if (context?.previousReports) {
+        queryClient.setQueryData(["/api/reports"], context.previousReports);
+      }
+      toast({ title: "Failed to delete reports", variant: "destructive" });
+    },
+    onSuccess: () => {
+      toast({ title: "Reports deleted successfully" });
+      setSelectedReports([]);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+    },
+  });
+
   // Delete mutation with optimistic updates
   const deleteMutation = useMutation({
     mutationFn: async (reportId: number) => {
@@ -179,10 +256,14 @@ export default function ReportsDashboard() {
 
   // Filter reports based on criteria
   const filteredReports = reports.filter((report) => {
-    // Exclude archived reports unless specifically requested
-    if (!filter.includeArchived && report.status === "archived") return false;
+    // If status filter is specifically "archived", show archived; otherwise respect includeArchived
+    if (filter.status === "archived") {
+      if (report.status !== "archived") return false;
+    } else {
+      if (!filter.includeArchived && report.status === "archived") return false;
+    }
     if (filter.category !== "all" && report.type !== filter.category) return false;
-    if (filter.status !== "all" && report.status !== filter.status) return false;
+    if (filter.status !== "all" && filter.status !== "archived" && report.status !== filter.status) return false;
     if (filter.search && !(report.content as any).description?.toLowerCase().includes(filter.search.toLowerCase())) return false;
     if (filter.startDate && new Date(report.dateTime) < new Date(filter.startDate)) return false;
     if (filter.endDate && new Date(report.dateTime) > new Date(filter.endDate)) return false;
@@ -258,6 +339,66 @@ export default function ReportsDashboard() {
     return "default";
   };
 
+  const handleSelectAll = () => {
+    const filteredIds = filteredReports.map(r => r.id);
+    const selectedInFiltered = selectedReports.filter(id => filteredIds.includes(id));
+    
+    if (selectedInFiltered.length === filteredReports.length && filteredReports.length > 0) {
+      // Deselect all filtered items
+      setSelectedReports(selectedReports.filter(id => !filteredIds.includes(id)));
+    } else {
+      // Select all filtered items (add any not already selected)
+      const newSelections = filteredIds.filter(id => !selectedReports.includes(id));
+      setSelectedReports([...selectedReports, ...newSelections]);
+    }
+  };
+
+  const handleSelectReport = (reportId: number) => {
+    if (selectedReports.includes(reportId)) {
+      setSelectedReports(selectedReports.filter(id => id !== reportId));
+    } else {
+      setSelectedReports([...selectedReports, reportId]);
+    }
+  };
+
+  // Clear selection when filters change to avoid selecting hidden items
+  useEffect(() => {
+    setSelectedReports([]);
+  }, [filter.category, filter.status, filter.search, filter.startDate, filter.endDate, filter.includeArchived]);
+
+  // Memoize filtered selected IDs to avoid repeated computation
+  const filteredSelectedIds = useMemo(() => 
+    selectedReports.filter(id => filteredReports.some(r => r.id === id)),
+    [selectedReports, filteredReports]
+  );
+
+  const getReportDisplayInfo = (report: Report) => {
+    const content = report.content as any;
+    const parts = [];
+    
+    // Add type
+    parts.push(report.type === 'rewash' ? 'Rewash' : 
+               report.type === 'self-serve' ? 'Self-Serve' : 
+               'Repairs');
+    
+    // Add specific fields based on type
+    if (report.type === 'rewash') {
+      if (content.carwashType) parts.push(content.carwashType);
+      if (content.problemType) parts.push(content.problemType);
+    } else if (report.type === 'self-serve') {
+      if (content.stallNumbers?.length) parts.push(`Stall ${content.stallNumbers.join(', ')}`);
+      if (content.problemType) parts.push(content.problemType);
+    } else if (report.type === 'repairs') {
+      if (content.equipmentType) parts.push(content.equipmentType);
+      if (content.problemDescription) parts.push(content.problemDescription);
+    }
+    
+    // Add customer name if available
+    if (content.customerName) parts.push(content.customerName);
+    
+    return parts.join(' | ');
+  };
+
   return (
     <div className="space-y-6">
       {/* Metrics Dashboard */}
@@ -294,6 +435,28 @@ export default function ReportsDashboard() {
           <div className="flex items-center justify-between">
             <CardTitle>Reports</CardTitle>
             <div className="flex items-center space-x-2">
+              {filteredSelectedIds.length > 0 && (
+                <>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => bulkArchiveMutation.mutate(filteredSelectedIds)}
+                    disabled={bulkArchiveMutation.isPending}
+                    data-testid="button-bulk-archive"
+                  >
+                    <Archive className="h-4 w-4 mr-2" />
+                    Archive ({filteredSelectedIds.length})
+                  </Button>
+                  <Button 
+                    variant="destructive" 
+                    onClick={() => bulkDeleteMutation.mutate(filteredSelectedIds)}
+                    disabled={bulkDeleteMutation.isPending}
+                    data-testid="button-bulk-delete"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete ({filteredSelectedIds.length})
+                  </Button>
+                </>
+              )}
               <Button variant="outline" onClick={() => exportReports("pdf")}>
                 <Download className="h-4 w-4 mr-2" />
                 Export PDF
@@ -369,36 +532,98 @@ export default function ReportsDashboard() {
             </div>
           </div>
 
+          {/* Select All Checkbox */}
+          {filteredReports.length > 0 && (
+            <div className="flex items-center space-x-2 mb-4 pb-2 border-b">
+              <Checkbox
+                checked={filteredSelectedIds.length === filteredReports.length && filteredReports.length > 0}
+                onCheckedChange={handleSelectAll}
+                data-testid="checkbox-select-all"
+              />
+              <label className="text-sm font-medium">
+                Select All ({filteredSelectedIds.length}/{filteredReports.length} selected)
+              </label>
+            </div>
+          )}
+
           {/* Reports List */}
           <div className="space-y-4">
             {filteredReports.map((report) => (
               <div
                 key={report.id}
-                className="flex items-start justify-between border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                className={`flex items-start justify-between border rounded-lg p-4 transition-colors ${
+                  selectedReports.includes(report.id) 
+                    ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' 
+                    : 'hover:bg-gray-50 dark:hover:bg-gray-800'
+                }`}
               >
-                <div 
-                  className="space-y-2 flex-1 cursor-pointer" 
-                  onClick={() => setSelectedReport(report)}
-                  data-testid={`report-details-${report.id}`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <Badge variant={getStatusVariant(report.status)}>
-                      {report.status}
-                    </Badge>
-                    <span className="font-medium capitalize">{report.type}</span>
-                    {report.temperature && (
-                      <span className="text-sm text-muted-foreground flex items-center">
-                        <Thermometer className="h-4 w-4 mr-1" />
-                        {report.temperature}°C
-                      </span>
-                    )}
+                <div className="flex items-start space-x-3">
+                  <Checkbox
+                    checked={selectedReports.includes(report.id)}
+                    onCheckedChange={() => handleSelectReport(report.id)}
+                    data-testid={`checkbox-select-${report.id}`}
+                    className="mt-1"
+                  />
+                  <div 
+                    className="space-y-2 flex-1 cursor-pointer" 
+                    onClick={() => setSelectedReport(report)}
+                    data-testid={`report-details-${report.id}`}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Badge variant={getStatusVariant(report.status)}>
+                        {report.status}
+                      </Badge>
+                      {report.temperature !== null && report.temperature !== undefined && (
+                        <span className="text-sm text-muted-foreground flex items-center">
+                          <Thermometer className="h-4 w-4 mr-1" />
+                          {report.temperature}°C
+                        </span>
+                      )}
+                    </div>
+                    
+                    {/* Detailed Report Information */}
+                    <div className="space-y-1">
+                      <p className="font-medium text-sm">
+                        {getReportDisplayInfo(report)}
+                      </p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {(report.content as any).description}
+                      </p>
+                      
+                      {/* Additional Details */}
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>Date: {new Date(report.dateTime).toLocaleString()}</div>
+                        
+                        {(report.content as any).priority && (
+                          <div>Priority: <span className="capitalize">{(report.content as any).priority}</span></div>
+                        )}
+                        
+                        {(report.content as any).stallNumbers && (report.content as any).stallNumbers.length > 0 && (
+                          <div>Stalls: {(report.content as any).stallNumbers.join(", ")}</div>
+                        )}
+                        
+                        {(report.content as any).estimatedCost && (
+                          <div>Estimated Cost: ${(report.content as any).estimatedCost}</div>
+                        )}
+                        
+                        {(report.content as any).carwashType && (
+                          <div>Carwash Type: {(report.content as any).carwashType}</div>
+                        )}
+                        
+                        {(report.content as any).problemType && (
+                          <div>Problem: {(report.content as any).problemType}</div>
+                        )}
+                        
+                        {(report.content as any).equipmentType && (
+                          <div>Equipment: {(report.content as any).equipmentType}</div>
+                        )}
+                        
+                        {(report.content as any).customerName && (
+                          <div>Customer: {(report.content as any).customerName}</div>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm">
-                    {(report.content as any).description}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(report.dateTime).toLocaleString()}
-                  </p>
                 </div>
                 <div className="flex items-center space-x-2 min-w-0">
                   <Button 
@@ -409,46 +634,17 @@ export default function ReportsDashboard() {
                       setSelectedReport(report);
                     }}
                     data-testid={`button-view-${report.id}`}
-                    title="View Details"
+                    title="View Full Details"
                     className="shrink-0"
                   >
                     <Eye className="h-4 w-4" />
-                  </Button>
-                  {report.status !== "archived" && (
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        archiveMutation.mutate(report.id);
-                      }}
-                      disabled={archiveMutation.isPending}
-                      data-testid={`button-archive-${report.id}`}
-                      title="Archive Report"
-                      className="shrink-0"
-                    >
-                      <Archive className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteMutation.mutate(report.id);
-                    }}
-                    disabled={deleteMutation.isPending}
-                    data-testid={`button-delete-${report.id}`}
-                    title="Delete Report Permanently"
-                    className="shrink-0"
-                  >
-                    <Trash2 className="h-4 w-4" />
                   </Button>
                   <Checkbox
                     checked={report.status === "completed"}
                     onCheckedChange={(checked) => handleStatusUpdate(report.id, !!checked)}
                     disabled={statusMutation.isPending || report.status === "archived"}
                     data-testid={`checkbox-status-${report.id}`}
+                    title="Mark as Completed"
                   />
                 </div>
               </div>
@@ -480,7 +676,7 @@ export default function ReportsDashboard() {
                 <div>
                   <strong>Date & Time:</strong> {new Date(selectedReport.dateTime).toLocaleString()}
                 </div>
-                {selectedReport.temperature && (
+                {selectedReport.temperature !== null && selectedReport.temperature !== undefined && (
                   <div className="flex items-center">
                     <strong>Temperature:</strong>
                     <span className="ml-2 flex items-center">

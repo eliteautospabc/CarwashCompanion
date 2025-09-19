@@ -58,18 +58,26 @@ export function setupAuth(app: Express) {
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
+      console.log(`Login attempt for username: ${username}`);
+      
       try {
+        console.log("Attempting database authentication...");
         const user = await storage.getUserByUsername(username);
+        console.log("Database user lookup successful:", !!user);
+        
         if (!user || !(await comparePasswords(password, user.password))) {
+          console.log("Database authentication failed - invalid credentials");
           return done(null, false);
         } else {
+          console.log("Database authentication successful");
           return done(null, user);
         }
       } catch (error) {
-        console.log("Database unavailable, checking fallback credentials...");
+        console.log("Database unavailable, checking fallback credentials...", error.message);
         
         // Fallback authentication when database is down
         if (username === "admin" && password === "admin123") {
+          console.log("Using fallback admin authentication");
           const fallbackUser = {
             id: 1,
             username: "admin",
@@ -80,6 +88,7 @@ export function setupAuth(app: Express) {
         }
         
         if (username === "staff1" && password === "staff123") {
+          console.log("Using fallback staff authentication");
           const fallbackUser = {
             id: 2,
             username: "staff1",
@@ -89,6 +98,7 @@ export function setupAuth(app: Express) {
           return done(null, fallbackUser);
         }
         
+        console.log("Fallback authentication failed - invalid credentials");
         return done(null, false);
       }
     }),

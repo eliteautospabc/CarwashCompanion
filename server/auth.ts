@@ -167,8 +167,31 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/login", passport.authenticate("local"), (req, res) => {
-    res.status(200).json(req.user);
+  app.post("/api/login", (req, res, next) => {
+    console.log("Login route hit with credentials:", req.body.username);
+    
+    passport.authenticate("local", (err, user, info) => {
+      console.log("Passport authentication result:", { err: !!err, user: !!user, info });
+      
+      if (err) {
+        console.log("Authentication error occurred:", err.message);
+        return res.status(500).json({ message: err.message });
+      }
+      
+      if (!user) {
+        console.log("Authentication failed - no user returned");
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      console.log("Authentication successful for user:", user.username);
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          console.log("Login session error:", loginErr);
+          return res.status(500).json({ message: "Session error" });
+        }
+        res.status(200).json(user);
+      });
+    })(req, res, next);
   });
 
   app.post("/api/logout", (req, res, next) => {

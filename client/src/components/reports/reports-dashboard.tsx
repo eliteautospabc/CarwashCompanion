@@ -401,12 +401,7 @@ export default function ReportsDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* TESTING BANNER - New Code Loaded Successfully */}
-      <div className="bg-green-500 text-white p-4 text-center text-xl font-bold rounded-lg">
-        ✅ BULK SELECTION FEATURES ACTIVE - CODE UPDATED SUCCESSFULLY ✅
-      </div>
-      
-      {/* Metrics Dashboard */}
+      {/* Metrics Dashboard */
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
@@ -438,7 +433,7 @@ export default function ReportsDashboard() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Reports - Updated Version 2.0</CardTitle>
+            <CardTitle>Reports</CardTitle>
             <div className="flex items-center space-x-2">
               {filteredSelectedIds.length > 0 && (
                 <>

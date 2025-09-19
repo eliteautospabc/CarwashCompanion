@@ -56,7 +56,7 @@ interface IStorage {
   deleteReport(id: number): Promise<void>;
   createTask(task: InsertMaintenanceTask): Promise<MaintenanceTask>;
   getTasks(): Promise<MaintenanceTask[]>;
-  updateTask(id: number, data: Partial<InsertMaintenanceTask>): Promise<MaintenanceTask>;
+  updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask>;
   completeTask(id: number, userId: number): Promise<MaintenanceTask>;
   uncompleteTask(id: number): Promise<MaintenanceTask>;
   // Smart Scheduling System methods
@@ -179,7 +179,7 @@ export class DatabaseStorage implements IStorage {
           weatherDependency: task.weatherDependency || "anytime",
           order: task.order,
           notes: task.notes || null,
-          lastResetAt: task.lastResetAt || new Date(),
+          lastResetAt: task.lastResetAt ? new Date(task.lastResetAt) : new Date(),
           isOverdue: false,
           priority: task.priority || 0,
           taskInformation: task.taskInformation || null
@@ -199,9 +199,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateTask(id: number, data: Partial<Omit<MaintenanceTask, "id">>): Promise<MaintenanceTask> {
+    // Convert string dates to Date objects for timestamp fields
+    const processedData: any = { ...data };
+    if (processedData.completedAt && typeof processedData.completedAt === 'string') {
+      processedData.completedAt = new Date(processedData.completedAt);
+    }
+    if (processedData.lastCompletedAt && typeof processedData.lastCompletedAt === 'string') {
+      processedData.lastCompletedAt = new Date(processedData.lastCompletedAt);
+    }
+    if (processedData.lastResetAt && typeof processedData.lastResetAt === 'string') {
+      processedData.lastResetAt = new Date(processedData.lastResetAt);
+    }
+
     const [task] = await db
       .update(maintenanceTasks)
-      .set(data)
+      .set(processedData)
       .where(sql`${maintenanceTasks.id} = ${id}`)
       .returning();
     return task;
@@ -276,26 +288,30 @@ export class DatabaseStorage implements IStorage {
       .where(sql`${maintenanceTasks.id} = ${id}`);
   }
 
-  async completeTask(id: number, userId: number): Promise<void> {
+  async completeTask(id: number, userId: number): Promise<MaintenanceTask> {
     const now = new Date();
-    await db
+    const [task] = await db
       .update(maintenanceTasks)
       .set({
         completedAt: now,
         completedBy: userId,
         lastCompletedAt: now
       })
-      .where(sql`${maintenanceTasks.id} = ${id}`);
+      .where(sql`${maintenanceTasks.id} = ${id}`)
+      .returning();
+    return task;
   }
 
-  async uncompleteTask(id: number): Promise<void> {
-    await db
+  async uncompleteTask(id: number): Promise<MaintenanceTask> {
+    const [task] = await db
       .update(maintenanceTasks)
       .set({
         completedAt: null,
         completedBy: null
       })
-      .where(sql`${maintenanceTasks.id} = ${id}`);
+      .where(sql`${maintenanceTasks.id} = ${id}`)
+      .returning();
+    return task;
   }
 
   async createCode(code: InsertCarwashCode): Promise<CarwashCode> {
@@ -394,9 +410,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDailyCount(count: InsertDailyCount): Promise<DailyCount> {
+    // Convert types for database compatibility
+    const processedCount = {
+      ...count,
+      countDate: typeof count.countDate === 'string' ? new Date(count.countDate) : count.countDate,
+      countTime: typeof count.countTime === 'string' ? new Date(count.countTime) : count.countTime,
+      // Convert numeric fields to strings (database uses numeric type which expects strings)
+      floatEndDollars: count.floatEndDollars.toString(),
+      floatEndTwoDollars: count.floatEndTwoDollars.toString(),
+      atmAmount: count.atmAmount.toString(),
+      createdAt: count.createdAt ? (typeof count.createdAt === 'string' ? new Date(count.createdAt) : count.createdAt) : undefined
+    };
+    
     const [newCount] = await db
       .insert(dailyCounts)
-      .values(count)
+      .values(processedCount)
       .returning();
     return newCount;
   }
@@ -569,14 +597,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Notification settings methods
-  async getNotificationSettings(userId: number): Promise<NotificationSettings | null> {
+  async getNotificationSettings(userId: number): Promise<NotificationSettings | undefined> {
     const result = await db
       .select()
       .from(notificationSettings)
       .where(sql`${notificationSettings.userId} = ${userId}`)
       .limit(1);
     
-    return result[0] || null;
+    return result[0] || undefined;
   }
 
   async createNotificationSettings(settings: InsertNotificationSettings): Promise<NotificationSettings> {

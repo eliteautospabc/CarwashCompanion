@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { type Report } from "@shared/schema";
 import {
   Calendar,
@@ -49,7 +49,7 @@ export default function ReportsDashboard() {
       id: 1,
       type: "rewash",
       userId: 3,
-      dateTime: new Date().toISOString(),
+      dateTime: new Date(),
       status: "pending",
       content: {
         description: "Customer needs rewash due to soap residue",
@@ -61,7 +61,7 @@ export default function ReportsDashboard() {
       id: 2,
       type: "self-serve",
       userId: 2,
-      dateTime: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+      dateTime: new Date(Date.now() - 1000 * 60 * 30),
       status: "completed",
       content: {
         description: "Vacuum issue at stall 3",
@@ -74,7 +74,7 @@ export default function ReportsDashboard() {
       id: 3,
       type: "repairs",
       userId: 1,
-      dateTime: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
+      dateTime: new Date(Date.now() - 1000 * 60 * 60 * 2),
       status: "pending",
       content: {
         description: "Pressure washer malfunction in bay 2",
@@ -85,44 +85,94 @@ export default function ReportsDashboard() {
     }
   ];
 
-  // Use mock data if database fails, otherwise use fetched data
-  const reports = isError || fetchedReports.length === 0 ? mockReports : fetchedReports;
+  // Seed cache with mock data in error mode to enable optimistic updates
+  useEffect(() => {
+    if (isError && !queryClient.getQueryData(["/api/reports"])) {
+      queryClient.setQueryData(["/api/reports"], mockReports);
+    }
+  }, [isError]);
 
-  // Archive mutation
+  // Use mock data only when there's a database error, but prefer cached data for optimistic updates
+  const cachedReports = queryClient.getQueryData(["/api/reports"]) as Report[] | undefined;
+  const reports = isError ? (cachedReports ?? mockReports) : fetchedReports;
+
+  // Archive mutation with optimistic updates
   const archiveMutation = useMutation({
     mutationFn: async (reportId: number) => {
-      const response = await fetch(`/api/reports/${reportId}/archive`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      if (isError) {
+        // Mock mode - simulate success
+        return Promise.resolve({ ok: true });
+      }
+      return apiRequest(`/api/reports/${reportId}/archive`, "POST");
+    },
+    onMutate: async (reportId: number) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/reports"] });
+      
+      // Snapshot the previous value
+      const previousReports = queryClient.getQueryData(["/api/reports"]);
+      
+      // Optimistically update to archived status
+      queryClient.setQueryData(["/api/reports"], (old: Report[] | undefined) => {
+        if (!old) return [];
+        return old.map(report => 
+          report.id === reportId ? { ...report, status: "archived" as const } : report
+        );
       });
-      if (!response.ok) throw new Error("Failed to archive report");
-      return response;
+      
+      return { previousReports };
+    },
+    onError: (err, reportId, context) => {
+      // Rollback on error
+      if (context?.previousReports) {
+        queryClient.setQueryData(["/api/reports"], context.previousReports);
+      }
+      toast({ title: "Failed to archive report", variant: "destructive" });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       toast({ title: "Report archived successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to archive report", variant: "destructive" });
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
     },
   });
 
-  // Delete mutation
+  // Delete mutation with optimistic updates
   const deleteMutation = useMutation({
     mutationFn: async (reportId: number) => {
-      const response = await fetch(`/api/reports/${reportId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+      if (isError) {
+        // Mock mode - simulate success
+        return Promise.resolve({ ok: true });
+      }
+      return apiRequest(`/api/reports/${reportId}`, "DELETE");
+    },
+    onMutate: async (reportId: number) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/reports"] });
+      
+      // Snapshot the previous value
+      const previousReports = queryClient.getQueryData(["/api/reports"]);
+      
+      // Optimistically remove the report
+      queryClient.setQueryData(["/api/reports"], (old: Report[] | undefined) => {
+        if (!old) return [];
+        return old.filter(report => report.id !== reportId);
       });
-      if (!response.ok) throw new Error("Failed to delete report");
-      return response;
+      
+      return { previousReports };
+    },
+    onError: (err, reportId, context) => {
+      // Rollback on error
+      if (context?.previousReports) {
+        queryClient.setQueryData(["/api/reports"], context.previousReports);
+      }
+      toast({ title: "Failed to delete report", variant: "destructive" });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
       toast({ title: "Report deleted successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to delete report", variant: "destructive" });
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
     },
   });
 
@@ -155,9 +205,50 @@ export default function ReportsDashboard() {
     console.log("Exporting as " + format);
   };
 
+  // Status update mutation with optimistic updates
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      if (isError) {
+        // Mock mode - simulate success
+        return Promise.resolve({ ok: true });
+      }
+      return apiRequest(`/api/reports/${id}/status`, "PATCH", { status });
+    },
+    onMutate: async ({ id, status }: { id: number; status: string }) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/reports"] });
+      
+      // Snapshot the previous value
+      const previousReports = queryClient.getQueryData(["/api/reports"]);
+      
+      // Optimistically update the status
+      queryClient.setQueryData(["/api/reports"], (old: Report[] | undefined) => {
+        if (!old) return [];
+        return old.map(report => 
+          report.id === id ? { ...report, status: status as any } : report
+        );
+      });
+      
+      return { previousReports };
+    },
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousReports) {
+        queryClient.setQueryData(["/api/reports"], context.previousReports);
+      }
+      toast({ title: "Failed to update status", variant: "destructive" });
+    },
+    onSuccess: () => {
+      toast({ title: "Status updated successfully" });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
+    },
+  });
+
   const handleStatusUpdate = (reportId: number, checked: boolean) => {
     const newStatus = checked ? "completed" : "pending";
-    console.log("Updating status to " + newStatus);
+    statusMutation.mutate({ id: reportId, status: newStatus });
   };
 
   const getStatusVariant = (status: string) => {
@@ -343,6 +434,7 @@ export default function ReportsDashboard() {
                   <Checkbox
                     checked={report.status === "completed"}
                     onCheckedChange={(checked) => handleStatusUpdate(report.id, !!checked)}
+                    disabled={statusMutation.isPending || report.status === "archived"}
                     data-testid={`checkbox-status-${report.id}`}
                   />
                 </div>

@@ -179,6 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(200);
   });
 
+
   // Maintenance Tasks
   app.post("/api/tasks", async (req, res) => {
     if (!req.isAuthenticated() || req.user.role !== "owner") {

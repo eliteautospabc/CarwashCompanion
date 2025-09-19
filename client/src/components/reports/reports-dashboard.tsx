@@ -427,9 +427,9 @@ export default function ReportsDashboard() {
             <div className="text-2xl font-bold">{metrics.completedCount}</div>
           </CardContent>
         </Card>
-      </div>
+      </div>}
 
-      {/* Filters */}
+      {/* Filters - test comment */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">

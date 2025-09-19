@@ -111,7 +111,7 @@ class MemoryStorage implements IStorage {
         dateTime: new Date(),
         status: "pending",
         content: {
-          description: "Customer needs rewash due to soap residue",
+          description: "Rewash | Bay 2 Automatic | Soap residue left on vehicle | John Smith",
           priority: "high"
         },
         temperature: 22,
@@ -124,7 +124,7 @@ class MemoryStorage implements IStorage {
         dateTime: new Date(Date.now() - 1000 * 60 * 30),
         status: "completed",
         content: {
-          description: "Vacuum issue at stall 3",
+          description: "Self-Serve | Stall 3 | Vacuum not working properly | Sarah Johnson",
           stallNumbers: [3],
           priority: "medium"
         },
@@ -138,7 +138,7 @@ class MemoryStorage implements IStorage {
         dateTime: new Date(Date.now() - 1000 * 60 * 60 * 2),
         status: "pending",
         content: {
-          description: "Pressure washer malfunction in bay 2",
+          description: "Repairs | Bay 2 Equipment | Pressure washer malfunction | Maintenance Team",
           estimatedCost: 150,
           priority: "urgent"
         },
@@ -478,6 +478,16 @@ class MemoryStorage implements IStorage {
     }
   }
 
+  // Method to update expired codes in memory
+  updateExpiredCodes(): void {
+    const now = new Date();
+    for (const code of this.codes.values()) {
+      if (code.status === "active" && code.expiresAt < now) {
+        code.status = "expired";
+      }
+    }
+  }
+
   // Placeholder implementations for other methods
   async deleteTask(id: number): Promise<void> { this.tasks.delete(id); }
   async getTasksByCategory(category: string): Promise<MaintenanceTask[]> {
@@ -747,13 +757,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCodes(status?: string): Promise<CarwashCode[]> {
-    if (status) {
-      return await db
-        .select()
-        .from(carwashCodes)
-        .where(sql`${carwashCodes.status} = ${status}`);
-    }
-    return await db.select().from(carwashCodes);
+    return this.withFallback(
+      async () => {
+        // First, update any expired codes
+        await this.updateExpiredCodes();
+        
+        if (status) {
+          return await db
+            .select()
+            .from(carwashCodes)
+            .where(sql`${carwashCodes.status} = ${status}`);
+        }
+        return await db.select().from(carwashCodes);
+      },
+      async () => {
+        // Update expired codes in memory storage too
+        this.memoryStorage.updateExpiredCodes();
+        return this.memoryStorage.getCodes(status);
+      }
+    );
+  }
+
+  // Method to update expired codes
+  private async updateExpiredCodes(): Promise<void> {
+    return this.withFallback(
+      async () => {
+        await db.update(carwashCodes)
+          .set({ status: "expired" })
+          .where(sql`${carwashCodes.status} = 'active' AND ${carwashCodes.expiresAt} < ${new Date()}`);
+      },
+      async () => this.memoryStorage.updateExpiredCodes()
+    );
   }
 
   async useCode(id: number): Promise<void> {

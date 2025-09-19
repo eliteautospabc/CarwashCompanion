@@ -142,7 +142,7 @@ export const carwashCodes = pgTable("carwash_codes", {
     enum: ["ultimate", "deluxe", "basic"]
   }).notNull(),
   status: text("status", {
-    enum: ["active", "used", "archived"]
+    enum: ["active", "used", "expired", "archived"]
   }).notNull().default("active"),
   usedAt: timestamp("used_at"),
   expiresAt: timestamp("expires_at").notNull(),

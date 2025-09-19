@@ -23,6 +23,7 @@ import {
   Thermometer,
   Trash2,
   Eye,
+  Archive,
 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -399,13 +400,17 @@ export default function ReportsDashboard() {
                     {new Date(report.dateTime).toLocaleString()}
                   </p>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 min-w-0">
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => setSelectedReport(report)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedReport(report);
+                    }}
                     data-testid={`button-view-${report.id}`}
                     title="View Details"
+                    className="shrink-0"
                   >
                     <Eye className="h-4 w-4" />
                   </Button>
@@ -413,21 +418,29 @@ export default function ReportsDashboard() {
                     <Button 
                       variant="outline" 
                       size="sm"
-                      onClick={() => archiveMutation.mutate(report.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        archiveMutation.mutate(report.id);
+                      }}
                       disabled={archiveMutation.isPending}
                       data-testid={`button-archive-${report.id}`}
                       title="Archive Report"
+                      className="shrink-0"
                     >
-                      Archive
+                      <Archive className="h-4 w-4" />
                     </Button>
                   )}
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => deleteMutation.mutate(report.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteMutation.mutate(report.id);
+                    }}
                     disabled={deleteMutation.isPending}
                     data-testid={`button-delete-${report.id}`}
                     title="Delete Report Permanently"
+                    className="shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

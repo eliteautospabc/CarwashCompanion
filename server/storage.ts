@@ -81,24 +81,9 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    // Always start with memory store as default, then try to upgrade to PostgreSQL
+    // Always use memory store due to database connectivity issues
+    console.log("Using memory session store due to database connectivity issues");
     this.sessionStore = new session.MemoryStore();
-    
-    // Try to initialize PostgreSQL store
-    try {
-      const pgStore = new PostgresSessionStore({
-        pool,
-        createTableIfMissing: true
-      });
-      
-      // Test if we can connect (this might still fail later, but it's worth trying)
-      // We'll use the memory store as fallback if PostgreSQL fails
-      this.sessionStore = pgStore;
-      console.log("Attempting to use PostgreSQL session store (will fallback to memory on error)");
-    } catch (error) {
-      console.log("Database unavailable for sessions, using memory store...");
-      // Keep the memory store as fallback
-    }
   }
 
   async getUser(id: number): Promise<User | undefined> {

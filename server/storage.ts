@@ -95,7 +95,63 @@ class MemoryStorage implements IStorage {
 
   constructor() {
     this.sessionStore = new session.MemoryStore();
-    console.log("Memory storage initialized");
+    
+    // Initialize with sample data for development/fallback mode
+    this.initializeSampleData();
+    console.log("Memory storage initialized with sample data");
+  }
+
+  private initializeSampleData() {
+    // Add sample reports
+    const sampleReports: Report[] = [
+      {
+        id: 1,
+        type: "rewash",
+        userId: 3,
+        dateTime: new Date(),
+        status: "pending",
+        content: {
+          description: "Customer needs rewash due to soap residue",
+          priority: "high"
+        },
+        temperature: 22,
+        images: []
+      },
+      {
+        id: 2,
+        type: "self-serve",
+        userId: 2,
+        dateTime: new Date(Date.now() - 1000 * 60 * 30),
+        status: "completed",
+        content: {
+          description: "Vacuum issue at stall 3",
+          stallNumbers: [3],
+          priority: "medium"
+        },
+        temperature: 18,
+        images: []
+      },
+      {
+        id: 3,
+        type: "repairs",
+        userId: 1,
+        dateTime: new Date(Date.now() - 1000 * 60 * 60 * 2),
+        status: "pending",
+        content: {
+          description: "Pressure washer malfunction in bay 2",
+          estimatedCost: 150,
+          priority: "urgent"
+        },
+        temperature: 20,
+        images: []
+      }
+    ];
+
+    sampleReports.forEach(report => {
+      this.reports.set(report.id, report);
+    });
+    
+    this.nextId = 4; // Set next ID after sample data
   }
 
   private getNextId(): number {
